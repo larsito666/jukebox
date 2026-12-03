@@ -1,0 +1,851 @@
+/* ───────────────────────── Jukebox ─────────────────────────
+   Basismaat 360 × 620 px; geschaald via transform. */
+
+@property --arch-a {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.jb-frame {
+  position: relative;
+  flex: none;
+  transition: width 0.8s cubic-bezier(0.6, 0, 0.2, 1), height 0.8s cubic-bezier(0.6, 0, 0.2, 1);
+}
+.jb {
+  --lvl: 0;
+  --pink: #ff3d9a;
+  --gold: #ffc24a;
+  --red: #ff3b30;
+  --teal: #2ee6d6;
+  --chrome: linear-gradient(180deg, #fbfbff 0%, #9a9aa6 22%, #f4f4fa 45%, #5b5b66 70%, #d7d7e0 100%);
+  --chrome-h: linear-gradient(90deg, #6c6c78 0%, #f7f7fc 18%, #a9a9b4 40%, #ffffff 55%, #7d7d88 80%, #e6e6ee 100%);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 360px;
+  height: 620px;
+  transform-origin: 0 0;
+  transition: transform 0.8s cubic-bezier(0.6, 0, 0.2, 1);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.jb > * {
+  position: absolute;
+}
+
+/* Vloerglans */
+.jb-shadow {
+  left: -40px;
+  right: -40px;
+  bottom: -46px;
+  height: 90px;
+  background: radial-gradient(ellipse at 50% 30%, rgba(255, 70, 150, calc(0.25 + var(--lvl) * 0.35)) 0%, rgba(255, 180, 60, 0.12) 35%, transparent 70%);
+  filter: blur(6px);
+}
+
+/* Kast van donker hout */
+.jb-cabinet {
+  inset: 0 0 0 0;
+  border-radius: 180px 180px 26px 26px / 172px 172px 26px 26px;
+  background:
+    radial-gradient(ellipse at 50% 18%, rgba(255, 190, 120, 0.18), transparent 55%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.55) 0%, transparent 12%, transparent 88%, rgba(0, 0, 0, 0.55) 100%),
+    repeating-linear-gradient(92deg, #3a1a0e 0px, #4a2412 3px, #2e140a 7px, #3f1d0e 11px, #331709 16px),
+    #351809;
+  box-shadow:
+    inset 0 0 0 3px #d9d9e2,
+    inset 0 0 0 5px #55555f,
+    inset 0 0 0 6px #f1f1f7,
+    inset 0 10px 30px rgba(0, 0, 0, 0.6),
+    0 30px 60px rgba(0, 0, 0, 0.8);
+  overflow: hidden;
+}
+.jb-grain {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(88deg, transparent 0 22px, rgba(0, 0, 0, 0.18) 22px 23px, transparent 23px 41px);
+  mix-blend-mode: multiply;
+}
+
+/* Chromen boog */
+.jb-chrome-arch {
+  left: 12px;
+  right: 12px;
+  top: 12px;
+  height: 262px;
+  padding: 9px 9px 0 9px;
+  border-radius: 168px 168px 0 0 / 160px 160px 0 0;
+  background: var(--chrome-h);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+/* Neonboog: wrapper geeft gloed, ::before is de gemaskeerde ring */
+.jb-neon-arch {
+  left: 24px;
+  right: 24px;
+  top: 24px;
+  height: 248px;
+  filter: drop-shadow(0 0 4px var(--pink)) drop-shadow(0 0 12px rgba(255, 61, 154, 0.7));
+}
+.jb-neon-arch::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 6px 6px 0 6px;
+  border-radius: 156px 156px 0 0 / 148px 148px 0 0;
+  background: conic-gradient(from var(--arch-a) at 50% 60%, var(--pink), var(--gold), var(--red), var(--teal), var(--pink), var(--gold), var(--red), var(--teal), var(--pink));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: arch-chase 9s linear infinite;
+}
+.jb-neon-arch-inner {
+  left: 34px;
+  right: 34px;
+  top: 34px;
+  height: 230px;
+  filter: drop-shadow(0 0 3px var(--gold)) drop-shadow(0 0 8px rgba(255, 194, 74, 0.6));
+}
+.jb-neon-arch-inner::before {
+  padding: 2px 2px 0 2px;
+  border-radius: 146px 146px 0 0 / 138px 138px 0 0;
+  background: linear-gradient(180deg, #fff3c4, var(--gold));
+  animation: none;
+}
+@keyframes arch-chase {
+  to {
+    --arch-a: 360deg;
+  }
+}
+.stage-play .jb-neon-arch::before,
+.stage-needle .jb-neon-arch::before {
+  animation-duration: 3.2s;
+}
+
+/* ───── Koepel ───── */
+.jb-dome {
+  left: 44px;
+  top: 44px;
+  width: 272px;
+  height: 206px;
+  border-radius: 136px 136px 12px 12px / 132px 132px 12px 12px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 18%, #6b3320 0%, #2c0f12 45%, #0c0407 85%);
+  box-shadow:
+    0 0 0 3px #e9e9f0,
+    0 0 0 5px #4a4a54,
+    inset 0 -20px 40px rgba(0, 0, 0, 0.8),
+    inset 0 0 18px rgba(0, 0, 0, 0.9);
+  perspective: 640px;
+  perspective-origin: 50% 22%;
+}
+.dome-rays {
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(from -90deg at 50% 100%, rgba(255, 194, 74, 0.14) 0deg 1.2deg, transparent 1.2deg 9deg);
+  -webkit-mask: radial-gradient(ellipse at 50% 100%, transparent 25%, #000 60%);
+  mask: radial-gradient(ellipse at 50% 100%, transparent 25%, #000 60%);
+}
+.dome-light {
+  position: absolute;
+  left: 50%;
+  top: -40px;
+  width: 220px;
+  height: 160px;
+  margin-left: -110px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 220, 170, calc(0.35 + var(--lvl) * 0.4)), transparent 70%);
+}
+.dome-glass {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(115deg, transparent 18%, rgba(255, 255, 255, 0.16) 24%, rgba(255, 255, 255, 0.03) 33%, transparent 40%),
+    linear-gradient(115deg, transparent 58%, rgba(255, 255, 255, 0.07) 62%, transparent 66%),
+    radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.12), transparent 40%);
+  pointer-events: none;
+}
+.scene {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.scene > * {
+  position: absolute;
+}
+
+/* Platenrek */
+.rack-rail {
+  left: 30px;
+  right: 30px;
+  top: 112px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--chrome);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.7);
+  transform: translateZ(-30px);
+}
+.rack {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+.rack-disc {
+  position: absolute;
+  left: calc(136px - 27px + var(--x));
+  top: 59px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, #121212 0 1px, #222 1px 2px);
+  box-shadow: inset 0 0 0 1px #000, 0 0 2px rgba(0, 0, 0, 0.8);
+  transform: translateZ(-30px) rotateY(68deg);
+  transition: opacity 0.25s, box-shadow 0.3s;
+}
+.rack-disc .disc-label {
+  position: absolute;
+  inset: 35%;
+  border-radius: 50%;
+  background: var(--label);
+}
+.rack-disc.selected {
+  box-shadow: inset 0 0 0 1px #000, 0 0 10px 2px var(--gold);
+}
+.rack-disc.gone {
+  opacity: 0;
+}
+
+/* Grijper */
+.carriage-rail {
+  left: 40px;
+  right: 40px;
+  top: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--chrome);
+  transform: translateZ(-30px);
+}
+.carriage {
+  left: 126px;
+  top: 34px;
+  width: 20px;
+  height: 20px;
+  transform: translateZ(-28px) translateX(104px);
+  transition: transform 0.9s cubic-bezier(0.6, 0, 0.3, 1);
+}
+.carriage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  background: var(--chrome);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+.carriage-arm {
+  position: absolute;
+  left: 8px;
+  top: 18px;
+  width: 4px;
+  height: 14px;
+  background: var(--chrome-h);
+  transform-origin: top;
+  transition: transform 0.4s 0.5s;
+}
+.carriage-claw {
+  position: absolute;
+  left: 2px;
+  top: 30px;
+  width: 16px;
+  height: 6px;
+  border: 2px solid #ddd;
+  border-top: 0;
+  border-radius: 0 0 6px 6px;
+  transition: transform 0.4s 0.5s;
+}
+.stage-select .carriage {
+  transform: translateZ(-28px) translateX(var(--sx));
+}
+.stage-select .carriage-arm {
+  transform: scaleY(1.4);
+}
+.stage-select .carriage-claw {
+  transform: translateY(6px);
+}
+.stage-lift .carriage {
+  transform: translateZ(-28px) translateX(0);
+}
+
+/* Draaitafel */
+.platter-base {
+  left: 46px;
+  top: 64px;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #2b2b31 55%, #0d0d10 70%);
+  transform: rotateX(70deg) translateZ(-8px);
+  box-shadow: 0 0 30px rgba(0, 0, 0, 0.9);
+}
+.platter {
+  left: 58px;
+  top: 76px;
+  width: 156px;
+  height: 156px;
+  border-radius: 50%;
+  background: var(--chrome);
+  transform: rotateX(70deg);
+  transform-style: preserve-3d;
+  box-shadow: 0 0 0 2px #3b3b44;
+}
+.platter-mat {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, #241316 0 2px, #2d1a1d 2px 4px);
+}
+.spindle {
+  position: absolute;
+  left: 74px;
+  top: 74px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #eee;
+  transform: translateZ(6px);
+}
+.tonearm-base {
+  position: absolute;
+  left: 152px;
+  top: -4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fff, #8a8a96 60%, #3a3a44);
+  transform: translateZ(4px);
+}
+.tonearm {
+  position: absolute;
+  left: 159px;
+  top: 4px;
+  width: 8px;
+  height: 124px;
+  transform-origin: 4px 4px;
+  --swing: 6deg;
+  --lift: 14px;
+  transform: translateZ(var(--lift)) rotate(var(--swing));
+  transition: transform 0.9s cubic-bezier(0.5, 0, 0.3, 1);
+  transform-style: preserve-3d;
+}
+.tonearm-tube {
+  position: absolute;
+  left: 2px;
+  top: 0;
+  width: 4px;
+  height: 112px;
+  border-radius: 2px;
+  background: var(--chrome-h);
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.6);
+}
+.tonearm-head {
+  position: absolute;
+  left: -3px;
+  top: 106px;
+  width: 14px;
+  height: 18px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #333, #777 50%, #333);
+  border-top: 2px solid #ddd;
+}
+.stage-needle .tonearm {
+  --swing: 29deg;
+  --lift: 16px;
+}
+.stage-play .tonearm {
+  --swing: 30deg;
+  --lift: 3px;
+  transition: transform 0.7s cubic-bezier(0.3, 0, 0.3, 1);
+}
+
+/* Actieve plaat */
+.active-record {
+  left: 61px;
+  top: 79px;
+  width: 150px;
+  height: 150px;
+  transform-style: preserve-3d;
+  transform: translate3d(var(--sx), -63px, -30px) rotateX(0deg) rotateY(68deg) scale(0.36) translateZ(0);
+  opacity: 0;
+  transition:
+    transform 1.15s cubic-bezier(0.55, 0, 0.25, 1),
+    opacity 0.2s;
+}
+.stage-lift .active-record {
+  opacity: 1;
+  transform: translate3d(0px, -70px, 40px) rotateX(0deg) rotateY(0deg) scale(0.6) translateZ(0);
+}
+.stage-place .active-record,
+.stage-needle .active-record,
+.stage-play .active-record,
+.stage-stop .active-record {
+  opacity: 1;
+  transform: translate3d(0px, 0px, 0px) rotateX(70deg) rotateY(0deg) scale(1) translateZ(5px);
+}
+.vinyl {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    conic-gradient(from 20deg, rgba(255, 255, 255, 0.08), transparent 12%, rgba(255, 255, 255, 0.05) 30%, transparent 45%, rgba(255, 255, 255, 0.08) 62%, transparent 75%),
+    repeating-radial-gradient(circle, #0c0c0c 0 1px, #1b1b1b 1px 2px);
+  box-shadow: 0 0 0 1px #000, 0 4px 12px rgba(0, 0, 0, 0.7);
+}
+.vinyl-label {
+  position: absolute;
+  inset: 33%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 4%, var(--label) 5%);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.25);
+}
+.vinyl-label img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vinyl-label span {
+  font: 700 8px/1 'Bebas Neue', sans-serif;
+  color: rgba(255, 255, 255, 0.92);
+  letter-spacing: 0.08em;
+  transform: translateY(-11px);
+}
+.vinyl-shine {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 300deg, transparent 0 10%, rgba(255, 255, 255, 0.18) 14%, transparent 20%, transparent 55%, rgba(255, 255, 255, 0.12) 60%, transparent 66%);
+  pointer-events: none;
+}
+.stage-needle .vinyl,
+.stage-play .vinyl {
+  animation: spin 1.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ───── Chromen band ───── */
+.jb-band {
+  left: 22px;
+  right: 22px;
+  top: 258px;
+  height: 36px;
+  border-radius: 18px;
+  background: var(--chrome);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.jb-band::before {
+  content: '';
+  position: absolute;
+  inset: 5px 8px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #1a0a10, #2c0d1a);
+  box-shadow: inset 0 2px 6px #000;
+}
+.jb-script {
+  position: relative;
+  font: 400 21px/1 'Pacifico', cursive;
+  color: #ffe6f3;
+  text-shadow:
+    0 0 2px #fff,
+    0 0 6px var(--pink),
+    0 0 14px var(--pink),
+    0 0 24px var(--pink);
+  margin-top: -6px;
+}
+.jb-display {
+  position: absolute;
+  right: 16px;
+  top: 9px;
+  height: 18px;
+  min-width: 34px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #120804;
+  box-shadow: inset 0 0 4px #000, 0 0 0 1px #6b5a3a;
+  font: 400 17px/18px 'Bebas Neue', sans-serif;
+  color: #ffb43a;
+  text-align: center;
+  text-shadow: 0 0 6px #ff8a00;
+  letter-spacing: 0.06em;
+}
+
+/* ───── Titelkaartjes ───── */
+.jb-strips {
+  left: 38px;
+  right: 38px;
+  top: 302px;
+  height: 72px;
+  padding: 5px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #1b0d0a, #0b0504);
+  box-shadow: 0 0 0 2px #cfcfd8, 0 0 0 4px #4b4b55, inset 0 0 10px #000;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+}
+.jb-strips.rows-3 {
+  gap: 2px;
+}
+.strip {
+  position: relative;
+  border-radius: 2px;
+  background: #e9dcb6;
+  border-top: 2px solid #c8302c;
+  border-bottom: 2px solid #c8302c;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 3px;
+  overflow: hidden;
+  opacity: 0.85;
+  transition: all 0.4s;
+}
+.strip b {
+  font: 400 10px/1 'Bebas Neue', sans-serif;
+  color: #a3221e;
+}
+.strip span {
+  font: 400 6.5px/1.05 'Special Elite', monospace;
+  color: #3b2a1a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.strip.done {
+  opacity: 0.45;
+  filter: saturate(0.4);
+}
+.strip.revealed {
+  opacity: 1;
+}
+.strip.active {
+  opacity: 1;
+  background: #fff4cf;
+  box-shadow: 0 0 8px 2px var(--gold);
+  animation: strip-blink 0.9s ease-in-out infinite alternate;
+}
+@keyframes strip-blink {
+  to {
+    box-shadow: 0 0 2px 1px var(--gold);
+  }
+}
+
+/* ───── Keuzetoetsen ───── */
+.jb-keys {
+  left: 44px;
+  right: 44px;
+  top: 384px;
+  height: 22px;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+}
+.key {
+  border-radius: 4px 4px 6px 6px;
+  background: linear-gradient(180deg, #fff, #b5b5c0 60%, #7b7b86);
+  box-shadow: 0 3px 0 #3a3a42, 0 4px 6px rgba(0, 0, 0, 0.6);
+  font: 400 12px/22px 'Bebas Neue', sans-serif;
+  color: #5a1010;
+  text-align: center;
+  transition: transform 0.08s, box-shadow 0.08s, background 0.2s;
+}
+.key.down {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 #3a3a42, 0 0 10px var(--red);
+  background: linear-gradient(180deg, #ffd9d6, #ff7d73 70%, #c22);
+  color: #fff;
+}
+
+/* ───── Luidsprekerrooster ───── */
+.jb-grille {
+  left: 40px;
+  right: 40px;
+  top: 418px;
+  height: 142px;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 0 0 3px #d4d4dc, 0 0 0 5px #44444e, inset 0 0 20px #000;
+}
+.grille-fabric {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 55%, rgba(255, 90, 60, calc(0.25 + var(--lvl) * 0.65)), transparent 65%),
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.35) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.35) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #5a0f14, #2a0508);
+}
+.grille-bars {
+  position: absolute;
+  inset: 0 10px;
+  display: flex;
+  justify-content: space-between;
+}
+.grille-bars i {
+  width: 5px;
+  height: 100%;
+  background: var(--chrome-h);
+  box-shadow: 2px 0 4px rgba(0, 0, 0, 0.7);
+  opacity: 0.9;
+}
+.grille-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 92px;
+  height: 92px;
+  margin: -46px 0 0 -46px;
+  border-radius: 50%;
+  border: 4px solid var(--teal);
+  box-shadow:
+    0 0 calc(8px + var(--lvl) * 20px) var(--teal),
+    inset 0 0 calc(8px + var(--lvl) * 14px) var(--teal);
+  transform: scale(calc(1 + var(--lvl) * 0.06));
+}
+.grille-medallion {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.5) 0 6deg, rgba(0, 0, 0, 0.2) 6deg 12deg),
+    radial-gradient(circle at 40% 35%, #fff, #a5a5b0 55%, #4a4a54);
+  box-shadow: 0 0 0 3px #222, 0 4px 10px #000;
+}
+
+/* ───── Voet ───── */
+.jb-plinth {
+  left: 14px;
+  right: 14px;
+  top: 572px;
+  height: 40px;
+  border-radius: 6px 6px 18px 18px;
+  background: var(--chrome);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.8);
+}
+.jb-plinth::before {
+  content: '';
+  position: absolute;
+  inset: 7px 10px 9px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #2a1208, #170903);
+  box-shadow: inset 0 2px 5px #000;
+}
+.jb-neon-base {
+  left: 40px;
+  right: 40px;
+  top: 586px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--red);
+  box-shadow: 0 0 6px var(--red), 0 0 16px var(--red);
+}
+
+/* ───── Bubbelbuizen ───── */
+.bubble-tube {
+  top: 236px;
+  width: 20px;
+  height: 334px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--gold), var(--pink) 50%, var(--red));
+  box-shadow: inset 4px 0 6px rgba(255, 255, 255, 0.45), inset -3px 0 6px rgba(0, 0, 0, 0.4), 0 0 14px rgba(255, 61, 154, 0.6);
+  animation: tube-hue 12s linear infinite;
+  z-index: 2;
+}
+.bubble-tube.left {
+  left: 4px;
+}
+.bubble-tube.right {
+  right: 4px;
+  animation-delay: -6s;
+}
+.bubble-tube i {
+  position: absolute;
+  bottom: -8px;
+  left: calc(5px + var(--x));
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.75);
+  animation: bubble 4s linear infinite;
+  animation-delay: calc(var(--d) * -1);
+}
+.tube-glow {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 20%, rgba(255, 255, 255, 0.35) 35%, transparent 50%);
+}
+.tube-cap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 14px;
+  background: var(--chrome);
+}
+.tube-cap.top {
+  top: 0;
+  border-radius: 10px 10px 2px 2px;
+}
+.tube-cap.bottom {
+  bottom: 0;
+  border-radius: 2px 2px 10px 10px;
+}
+@keyframes bubble {
+  to {
+    transform: translateY(-340px);
+  }
+}
+@keyframes tube-hue {
+  to {
+    filter: hue-rotate(360deg);
+  }
+}
+
+/* ───── Stroomtoestanden ───── */
+.power-off .jb-neon-arch,
+.power-off .jb-neon-base,
+.power-off .jb-script,
+.power-off .grille-ring,
+.power-off .bubble-tube,
+.power-off .jb-display,
+.power-off .dome-light,
+.power-off .jb-strips {
+  opacity: 0.12;
+  filter: grayscale(1) brightness(0.6);
+}
+.power-off .bubble-tube i,
+.power-off .jb-neon-arch::before {
+  animation-play-state: paused;
+}
+.power-off .jb-chrome-arch,
+.power-off .jb-band,
+.power-off .jb-plinth,
+.power-off .jb-cabinet {
+  filter: brightness(0.35);
+}
+.power-off .jb-dome {
+  filter: brightness(0.3);
+}
+
+.power-booting .jb-cabinet,
+.power-booting .jb-chrome-arch,
+.power-booting .jb-band,
+.power-booting .jb-plinth,
+.power-booting .jb-dome {
+  animation: boot-bright 1.6s ease-out both;
+}
+.power-booting .jb-chrome-arch {
+  animation-delay: 0.3s;
+}
+.power-booting .bubble-tube {
+  animation: flicker-on 1s steps(1) 0.6s both, tube-hue 12s linear infinite;
+}
+.power-booting .bubble-tube.right {
+  animation-delay: 0.9s, -6s;
+}
+.power-booting .jb-neon-base {
+  animation: flicker-on 0.9s steps(1) 1.2s both;
+}
+.power-booting .grille-ring {
+  animation: flicker-on 0.9s steps(1) 1.6s both;
+}
+.power-booting .jb-strips {
+  animation: flicker-on 0.6s steps(1) 2s both;
+}
+.power-booting .jb-script {
+  animation: flicker-on 1.2s steps(1) 2.3s both;
+}
+.power-booting .jb-neon-arch {
+  animation: flicker-on 1s steps(1) 2.9s both;
+}
+.power-booting .jb-neon-arch-inner {
+  animation-delay: 3.2s;
+}
+.power-booting .jb-display {
+  animation: flicker-on 0.5s steps(1) 3.6s both;
+}
+@keyframes flicker-on {
+  0% { opacity: 0.08; filter: grayscale(1); }
+  10% { opacity: 1; filter: none; }
+  18% { opacity: 0.1; filter: grayscale(1); }
+  30% { opacity: 1; filter: none; }
+  36% { opacity: 0.3; }
+  48% { opacity: 1; }
+  100% { opacity: 1; filter: none; }
+}
+@keyframes boot-bright {
+  from { filter: brightness(0.35); }
+  to { filter: brightness(1); }
+}
+
+/* Stand-by (wachtkamer): gedimd, langzaam ademend licht */
+.power-standby .jb-neon-arch,
+.power-standby .jb-neon-base,
+.power-standby .grille-ring,
+.power-standby .jb-script {
+  animation: standby-breathe 3.2s ease-in-out infinite alternate;
+}
+.power-standby .jb-neon-arch::before {
+  animation-duration: 20s;
+}
+.power-standby .jb-dome {
+  filter: brightness(0.7);
+}
+@keyframes standby-breathe {
+  from { opacity: 0.35; }
+  to { opacity: 0.85; }
+}
+
+/* Feestmodus (finale) */
+.power-party .jb-neon-arch::before {
+  animation-duration: 1.4s;
+}
+.power-party .bubble-tube {
+  animation-duration: 2.5s;
+}
+.power-party .jb-script {
+  animation: party-flash 0.5s steps(2) infinite;
+}
+.power-party .grille-ring {
+  border-color: var(--gold);
+  box-shadow: 0 0 24px var(--gold), inset 0 0 18px var(--gold);
+}
+@keyframes party-flash {
+  50% {
+    color: #fff8d0;
+    text-shadow: 0 0 2px #fff, 0 0 8px var(--gold), 0 0 18px var(--gold), 0 0 30px var(--gold);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jb * {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+  }
+}

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0406" />
+    <title>Jukebox</title>
+    <!--
+      Opstartbewaking: gewoon ES5-script, dus werkt ook als de app zelf niet kan laden of starten
+      (bijv. een oude iPhone). Alleen zichtbaar bij een fout of als er na 10 s nog niets op het
+      scherm staat; anders verandert er niets.
+    -->
+    <script>
+      ;(function () {
+        var errs = []
+        var t0 = Date.now()
+        var shown = false
+        function txt(e) {
+          if (!e) return 'onbekende fout'
+          if (typeof e === 'string') return e
+          return (e.name ? e.name + ': ' : '') + (e.message || String(e)) + (e.stack ? '\n' + String(e.stack).split('\n').slice(0, 6).join('\n') : '')
+        }
+        function add(where, e) {
+          var line = '[' + ((Date.now() - t0) / 1000).toFixed(1) + ' s] ' + where + ': ' + txt(e)
+          errs.push(line)
+          render()
+        }
+        function render() {
+          if (!shown) return
+          var box = document.getElementById('boot-diag')
+          if (!box) {
+            box = document.createElement('div')
+            box.id = 'boot-diag'
+            box.setAttribute('style', 'position:fixed;inset:0;z-index:99999;overflow:auto;background:#140608;color:#f3e6cf;font:14px/1.45 -apple-system,system-ui,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px 24px;-webkit-text-size-adjust:100%')
+            document.body.appendChild(box)
+          }
+          var root = document.getElementById('root')
+          var info = [
+            'Adres: ' + location.href,
+            'Browser: ' + navigator.userAgent,
+            'Beveiligde verbinding (HTTPS): ' + (window.isSecureContext ? 'ja' : 'nee'),
+            'JavaScript-modules: ' + ('noModule' in document.createElement('script') ? 'ja' : 'NEE (browser te oud)'),
+            'App gestart: ' + (window.__jukeboxBooted ? 'ja' : 'nee') + ' · scherm gevuld: ' + (root && root.children.length ? 'ja' : 'nee'),
+          ]
+          box.innerHTML =
+            '<h2 style="margin:0 0 8px;font-size:20px;color:#ffcf7a">Jukebox kon niet starten</h2>' +
+            '<p style="margin:0 0 12px">Maak een schermafbeelding van deze melding.</p>' +
+            '<p style="margin:0 0 12px"><button onclick="location.reload()" style="font-size:16px;padding:8px 14px">Opnieuw laden</button> ' +
+            '<button onclick="document.getElementById(\'boot-diag\').remove()" style="font-size:16px;padding:8px 14px;margin-left:6px">Sluiten</button></p>' +
+            '<pre style="white-space:pre-wrap;word-break:break-word;background:#000;padding:10px;border-radius:6px;font-size:12px"></pre>'
+          box.querySelector('pre').textContent = (errs.length ? errs.join('\n\n') : 'Geen foutmelding ontvangen, maar het scherm bleef leeg.') + '\n\n' + info.join('\n')
+        }
+        function show() {
+          shown = true
+          render()
+        }
+        window.__bootFail = function (where, e, fatal) {
+          add(where, e)
+          if (fatal !== false) show()
+        }
+        window.addEventListener(
+          'error',
+          function (ev) {
+            var el = ev.target
+            if (el && el !== window && (el.src || el.href)) add('laden mislukt', (el.src || el.href) + '')
+            else add('scriptfout', ev.error || ev.message + (ev.filename ? ' (' + ev.filename + ':' + ev.lineno + ':' + ev.colno + ')' : ''))
+            if (!window.__jukeboxBooted) show()
+          },
+          true,
+        )
+        window.addEventListener('unhandledrejection', function (ev) {
+          add('onafgehandelde fout', ev.reason)
+          if (!window.__jukeboxBooted) show()
+        })
+        // Leeg scherm: na 10 s nog niets, of later ineens leeg (React heeft alles afgebroken)
+        setInterval(function () {
+          if (shown) return
+          var root = document.getElementById('root')
+          var empty = !root || !root.children.length
+          if (empty && (Date.now() - t0 > 10000 || window.__jukeboxBooted)) show()
+        }, 1000)
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

@@ -1,0 +1,53 @@
+# Bouwt de app en zet hem op GitHub Pages (bij elke push naar main, of handmatig).
+# De Supabase-URL en publishable key staan in src/net/transport.js (openbaar bedoeld; de
+# beveiliging zit in de database). Optioneel te overschrijven met repository-variabelen
+# VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY. Nooit de service_role/secret key gebruiken.
+name: GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Geen muziek, back-ups of sleutels in de repository
+        run: npm run check:publiek
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      - name: Geen muziek of sleutels in de build
+        run: npm run check:publiek -- --dist
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
