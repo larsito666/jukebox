@@ -344,9 +344,10 @@ export function stripsTexture(strips, active = -1, w = 1024, h = 360) {
     g.font = `700 ${ch * 0.42}px "Playfair Display", serif`
     g.textBaseline = 'middle'
     g.fillText(s.code, x + 10, y + ch / 2 + 1)
+    const textX = Math.max(x + ch * 1.25, x + 10 + g.measureText(s.code).width + ch * 0.3)
     g.fillStyle = '#2b1d10'
     g.font = `${ch * 0.34}px "Special Elite", monospace`
-    g.fillText(s.text || '· · · · · · · ·', x + ch * 1.25, y + ch / 2 + 1)
+    g.fillText(s.text || '· · · · · · · ·', textX, y + ch / 2 + 1)
   })
   return tex(c)
 }

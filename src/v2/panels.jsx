@@ -1,7 +1,7 @@
 // Panelen van het teamscherm (telefoon van één team) in de stijl van de jukebox.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { code } from './scene/JukeboxScene.js'
+import { songNo } from './scene/JukeboxScene.js'
 import { audio } from '../demo/audio.js'
 import { fmtPoints, maxScore, allDone, gainSince, standingsAfter, doneTeams, openJudgements, placementOf, ranking, scores, settledSlot, teamsOf, timelineBefore, verdictOf } from '../game/rules.js'
 import { GEMS } from './teams.js'
@@ -123,7 +123,7 @@ export function AnswerPanel({ g, dispatch }) {
       >
         <div className="p-head">
           <span className="c-eyebrow">Wat hoor je?</span>
-          <span className="p-code">{code(s)}</span>
+          <span className="p-code">{songNo(s, g.songCount)}</span>
         </div>
         <label className="strip">
           <span>Artiest</span>
@@ -175,7 +175,7 @@ export function WaitingPanel({ g }) {
     <Plate>
       <div className="p-head">
         <span className="c-eyebrow">{all ? 'Alle antwoorden binnen' : 'Antwoord vastgelegd'}</span>
-        <span className="p-code">{code(g.song)}</span>
+        <span className="p-code">{songNo(g.song, g.songCount)}</span>
       </div>
       <GemRow teams={teamsOf(g)} lit={doneTeams(g)} />
       <p className="p-note">{all ? 'Wachten op de organisatie…' : 'De andere teams luisteren nog'}</p>

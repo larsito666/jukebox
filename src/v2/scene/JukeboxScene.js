@@ -351,7 +351,7 @@ export class JukeboxScene {
     const stripsGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.175), m.glass)
     stripsGlass.position.set(0, 0.79, FRONT + 0.016)
     s.add(stripsGlass)
-    this.setStrips(Array.from({ length: this.songCount }, (_, i) => ({ code: code(i) })))
+    this.setStrips(Array.from({ length: this.songCount }, (_, i) => ({ code: songNo(i, this.songCount) })))
 
     // Keuzetoetsen
     this.keys = []
@@ -550,7 +550,7 @@ export class JukeboxScene {
     bottom.rotation.x = Math.PI
     const edge = new THREE.Mesh(G.edge, this.mat.vinylEdge)
     const holeEdge = new THREE.Mesh(G.hole, this.mat.vinylEdge)
-    const labelMat = new THREE.MeshPhysicalMaterial({ map: labelTexture({ base: LABEL_STYLES[i % LABEL_STYLES.length], code: code(i) }), roughness: 0.62, clearcoat: 0.15, clearcoatRoughness: 0.4 })
+    const labelMat = new THREE.MeshPhysicalMaterial({ map: labelTexture({ base: LABEL_STYLES[i % LABEL_STYLES.length], code: songNo(i, this.songCount) }), roughness: 0.62, clearcoat: 0.15, clearcoatRoughness: 0.4 })
     const lt = new THREE.Mesh(G.label, labelMat)
     lt.rotation.x = -Math.PI / 2
     lt.position.y = REC_T.label + 0.00003
@@ -1028,7 +1028,7 @@ export class JukeboxScene {
     if (!rec) return
     const lm = rec.userData.labelMat
     lm.map?.dispose()
-    lm.map = labelTexture({ base: LABEL_STYLES[i % LABEL_STYLES.length], code: code(i), ...opts })
+    lm.map = labelTexture({ base: LABEL_STYLES[i % LABEL_STYLES.length], code: songNo(i, this.songCount), ...opts })
     lm.needsUpdate = true
   }
 
@@ -1468,6 +1468,10 @@ function glowMaterial(color, strength = 0.5, power = 2.2) {
   })
 }
 
+/** Nummeraanduiding zoals teams en organisatie die zien: "1/10". */
+export const songNo = (i, n) => `${i + 1}/${n}`
+
+/** Toetscode op het bedieningspaneel van de jukebox (alleen voor de toetsanimatie). */
 export function code(i) {
   return `${String.fromCharCode(65 + Math.floor(i / 5))}${(i % 5) + 1}`
 }

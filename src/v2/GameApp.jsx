@@ -18,7 +18,7 @@ import '@fontsource/yellowtail'
 import '@fontsource/special-elite'
 import './concept.css'
 import './game.css'
-import { JukeboxScene, code } from './scene/JukeboxScene.js'
+import { JukeboxScene, songNo } from './scene/JukeboxScene.js'
 import { audio } from '../demo/audio.js'
 import { allDone, allJudged, doneTeams, standingsAfter, initialGame, reducer, simulatedPlacement, songsOf, teamsOf, timelineBefore, wrongSlot } from '../game/rules.js'
 import { closeSession, createSession, hostSave, useHostSession, useTeamSession } from '../net/session.js'
@@ -205,7 +205,7 @@ export default function GameApp({ source = 'demo', mode = 'solo', room: teamRoom
     const { phase, step } = g
     const revealedUpTo = phase === 'finale' ? g.songCount : phase === 'reveal' ? g.song + (['select'].includes(step) ? 0 : 1) : 0
     s.setStrips(
-      songs.map((x, i) => ({ code: code(i), done: phase === 'intro' ? i < g.song : i < revealedUpTo, text: i < revealedUpTo ? x.artist : '' })),
+      songs.map((x, i) => ({ code: songNo(i, songs.length), done: phase === 'intro' ? i < g.song : i < revealedUpTo, text: i < revealedUpTo ? x.artist : '' })),
       phase === 'intro' || phase === 'reveal' ? g.song : -1,
     )
     const labelFor = (i, shown) => s.setRecordLabel(i, shown ? { artist: songs[i].artist, title: songs[i].title } : {})
@@ -241,7 +241,7 @@ export default function GameApp({ source = 'demo', mode = 'solo', room: teamRoom
         if (step === 'boot') {
           audio.play('power')
           ;[0.35, 0.75, 1.2, 1.7].forEach((t) => audio.play('buzz', t))
-          s.setDisplay('A1')
+          s.setDisplay(songNo(0, g.songCount))
           await s.bootUp()
           if (live()) later(400, () => ctl({ type: 'step', step: 'banner' }))
         }
@@ -257,7 +257,7 @@ export default function GameApp({ source = 'demo', mode = 'solo', room: teamRoom
         s.setParty(false)
         s.setOrbit(0)
         s.setPower(1, 0.6)
-        s.setDisplay(code(g.song))
+        s.setDisplay(songNo(g.song, g.songCount))
         if (step === 'select') {
           stopMusic(0.5)
           later(600, () => preload(song))
@@ -294,7 +294,7 @@ export default function GameApp({ source = 'demo', mode = 'solo', room: teamRoom
           audio.play('drumroll', 3.2)
           songs.forEach((_, i) =>
             later(900 + i * 230, () => {
-              s.setStrips(songs.map((x, k) => ({ code: code(k), done: k <= i, text: '' })), i)
+              s.setStrips(songs.map((x, k) => ({ code: songNo(k, songs.length), done: k <= i, text: '' })), i)
               audio.play('tick')
             }),
           )
@@ -317,7 +317,7 @@ export default function GameApp({ source = 'demo', mode = 'solo', room: teamRoom
       if (phase === 'reveal') {
         s.setOrbit(0, 1.5)
         s.setPower(1, 0.6)
-        s.setDisplay(code(g.song))
+        s.setDisplay(songNo(g.song, g.songCount))
         if (step === 'select') {
           stopMusic(1.0)
           later(1100, () => preload(song))
@@ -524,7 +524,7 @@ export default function GameApp({ source = 'demo', mode = 'solo', room: teamRoom
           {phase === 'intro' && step !== 'select' && g.answers[g.song][g.myTeam].submitted && <WaitingPanel key={`wait${g.song}`} {...ctx} />}
           {phase === 'transition' && <TransitionOverlay key="tr" {...ctx} />}
           {phase === 'reveal' && step === 'select' && <Caption key={`rsel${g.song}`} eyebrow={`Fase 2 · Nummer ${g.song + 1}`} text="" />}
-          {phase === 'reveal' && step === 'reveal' && <Caption key={`rrev${g.song}`} eyebrow={`Fase 2 · Onthulling ${code(g.song)}`} text="" />}
+          {phase === 'reveal' && step === 'reveal' && <Caption key={`rrev${g.song}`} eyebrow={`Fase 2 · Onthulling ${songNo(g.song, g.songCount)}`} text="" />}
           {phase === 'reveal' && step === 'verdict' && <VerdictPanel key={`ver${g.song}`} {...ctx} />}
           {phase === 'reveal' && (step === 'place' || step === 'result') && <TimelinePanel key={`tl${g.song}-${g.nonce}`} {...ctx} />}
           {phase === 'reveal' && step === 'standings' && <StandingsPanel key={`st${g.song}`} {...ctx} />}

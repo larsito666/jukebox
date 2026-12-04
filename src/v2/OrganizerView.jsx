@@ -1,7 +1,7 @@
 // Organisatiescherm: regie van de avond en beoordeling van de antwoorden. De organisatie
 // heeft altijd het laatste woord; de automatische suggestie is alleen een hulpmiddel.
 import { useEffect, useState } from 'react'
-import { code } from './scene/JukeboxScene.js'
+import { songNo } from './scene/JukeboxScene.js'
 import { audio } from '../demo/audio.js'
 import { similarity } from '../demo/data.js'
 import { HALF, doneTeams, gainSince, maxScore, ranking, standingsAfter, fmtPoints, openJudgements, scores, teamsOf, verdictOf } from '../game/rules.js'
@@ -63,7 +63,7 @@ export default function OrganizerView({ g, dispatch, songs, song, advance, repla
         <div className="go-status">{STATUS[`${g.phase}.${g.step}`]}</div>
         {inGame ? (
           <div className="go-song">
-            <span className="go-code">{code(g.song)}</span>
+            <span className="go-code">{songNo(g.song, g.songCount)}</span>
             <div>
               <b>{song.artist}</b>
               <i>{song.title}</i>
@@ -86,7 +86,7 @@ export default function OrganizerView({ g, dispatch, songs, song, advance, repla
         </div>
         {(waitsForJudging || g.notice?.kind === 'judge') && openTotal > 0 && (
           <div className="go-warn">
-            Nog <b>{openTotal}</b> te beoordelen: {open.map((o) => code(o.song)).join(', ')}
+            Nog <b>{openTotal}</b> te beoordelen: nummer {open.map((o) => o.song + 1).join(', ')}
           </div>
         )}
         {g.phase !== 'lobby' && g.phase !== 'opening' && openTotal === 0 && (g.phase === 'intro' || g.phase === 'transition') && (
@@ -145,7 +145,7 @@ export default function OrganizerView({ g, dispatch, songs, song, advance, repla
               const open = TEAMS.some((x) => g.judge[i][x.id].artist === null || g.judge[i][x.id].title === null)
               return (
                 <button key={i} className={`go-tab ${i === t ? 'sel' : ''} ${open ? 'open' : 'done'}`} onClick={() => setTab(i)} title={open ? 'Nog niet volledig beoordeeld' : 'Beoordeeld'}>
-                  {code(i)}
+                  {i + 1}
                   {open ? <i className="dot" /> : <i className="tick">✓</i>}
                 </button>
               )

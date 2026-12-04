@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { audio } from '../demo/audio.js'
 import { teamsOf } from '../game/rules.js'
-import { code } from './scene/JukeboxScene.js'
+import { songNo } from './scene/JukeboxScene.js'
 
 export default function DemoMenu({ g, dispatch, advance, simulate, setUserFile, source }) {
   const demo = source !== 'quiz'
@@ -46,7 +46,7 @@ export default function DemoMenu({ g, dispatch, advance, simulate, setUserFile, 
             </Row>
             <Row label="Nummer">
               {chip(false, '◀', () => goSong(-1), !inGame || g.song === 0)}
-              <span className="dm-now">{inGame ? `${code(g.song)} · ${g.song + 1}/${g.songCount}` : '–'}</span>
+              <span className="dm-now">{inGame ? songNo(g.song, g.songCount) : '–'}</span>
               {chip(false, '▶', () => goSong(1), !inGame || g.song === g.songCount - 1)}
               {chip(false, 'Volgende stap ▸', () => {
                 advance()
