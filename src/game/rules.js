@@ -1,8 +1,9 @@
 // Definitieve spelregels van de Jukebox-quiz (zuivere functies, zonder UI).
 //
 // Verloop: wachtkamer → opening → fase 1 (introquiz, alle nummers) → overgang →
-// fase 2 (per nummer: onthulling, persoonlijke resultaten, tijdlijn, jaartal, tussenstand)
-// → finale. Punten: artiest 1, titel 1, juiste tijdlijnpositie 1 (max. 3 per nummer).
+// tussenstand van fase 1 → fase 2 (per nummer: onthulling, persoonlijke resultaten, tijdlijn,
+// jaartal; tussenstand na elke 5 nummers) → finale (eindstand).
+// Punten: artiest 1, titel 1, juiste tijdlijnpositie 1 (max. 3 per nummer).
 import { TEAMS, correctSlot, placementCorrect, rng, sampleAnswers, songsFor, suggest } from '../demo/data.js'
 
 export { TEAMS }
@@ -144,13 +145,27 @@ export function settledSlot(timeline, song, chosen) {
 }
 
 // ───────────────────────── Punten ─────────────────────────
-/** Wat er van nummer s al onthuld is (geen punten tijdens fase 1 en de overgang). */
+/**
+ * Wat er van nummer s al onthuld is. Artiest/titel van alle nummers tellen vanaf de overgang
+ * (tussenstand na fase 1, zodra alles beoordeeld is); in fase 2 komt per nummer alleen het
+ * tijdlijnpunt erbij, na de jaartalonthulling.
+ */
 export function revealedParts(g, s) {
   if (g.phase === 'finale') return { answers: true, timeline: true }
-  if (g.phase !== 'reveal' || s > g.song) return { answers: false, timeline: false }
-  if (s < g.song) return { answers: true, timeline: true }
-  const i = stepIndex(g)
-  return { answers: i >= STEPS.reveal.indexOf('verdict'), timeline: i >= STEPS.reveal.indexOf('result') }
+  if (g.phase === 'transition') return { answers: allJudged(g), timeline: false }
+  if (g.phase !== 'reveal') return { answers: false, timeline: false }
+  if (s !== g.song) return { answers: true, timeline: s < g.song }
+  return { answers: true, timeline: stepIndex(g) >= STEPS.reveal.indexOf('result') }
+}
+
+/** Tussenstand in fase 2 na elke 5 nummers (niet na het laatste: dan volgt de eindstand). */
+export const standingsAfter = (g, s) => (s + 1) % 5 === 0 && s < g.songCount - 1
+
+/** Tijdlijnpunten sinds de vorige tussenstand (voor de "+" in de tussenstand van fase 2). */
+export function gainSince(g, s, t) {
+  let n = 0
+  for (let k = s; k >= 0 && (k === s || !standingsAfter(g, k)); k--) if (placementOf(g, k, t)?.ok) n++
+  return n
 }
 
 /** Punten per team, alleen over wat al onthuld is. */

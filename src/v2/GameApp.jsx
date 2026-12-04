@@ -20,7 +20,7 @@ import './concept.css'
 import './game.css'
 import { JukeboxScene, code } from './scene/JukeboxScene.js'
 import { audio } from '../demo/audio.js'
-import { allDone, allJudged, doneTeams, initialGame, reducer, simulatedPlacement, songsOf, teamsOf, timelineBefore, wrongSlot } from '../game/rules.js'
+import { allDone, allJudged, doneTeams, standingsAfter, initialGame, reducer, simulatedPlacement, songsOf, teamsOf, timelineBefore, wrongSlot } from '../game/rules.js'
 import { closeSession, createSession, hostSave, useHostSession, useTeamSession } from '../net/session.js'
 import { HostVeil, JoinVeil, NetBadge, smallCover } from './SessionPanels.jsx'
 import { db, getCover, getFile, loadQuiz, requestPersistence } from '../prep/db.js'
@@ -444,7 +444,8 @@ export default function GameApp({ source = 'demo', mode = 'solo', room: teamRoom
         })
         if (allDone(g)) after(900, () => dispatch({ type: 'step', step: 'result' }))
       }
-      if (step === 'result') at(6500, () => dispatch({ type: 'step', step: 'standings' }))
+      if (step === 'result' && standingsAfter(g, g.song)) at(6500, () => dispatch({ type: 'step', step: 'standings' }))
+      if (auto && step === 'result' && !standingsAfter(g, g.song)) at(6500, advance)
       if (auto && step === 'standings') at(6000, advance)
     }
     return () => timers.forEach(clearTimeout)
@@ -622,7 +623,7 @@ function useAdvance(g, dispatch, draft) {
         })
         return dispatch({ type: 'step', step: 'result' })
       }
-      if (step === 'result') return dispatch({ type: 'step', step: 'standings' })
+      if (step === 'result' && standingsAfter(g, song)) return dispatch({ type: 'step', step: 'standings' })
       if (song < last) return dispatch({ type: 'goto', phase: 'reveal', song: song + 1, step: 'select' })
       return dispatch({ type: 'goto', phase: 'finale' })
     }

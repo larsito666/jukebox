@@ -62,6 +62,14 @@ describe('teamweergave (telefoon)', () => {
     expect(scores(v)).toEqual(scores(g))
   })
 
+  it('tussenstand na fase 1: de telefoon berekent dezelfde stand, zonder titels of jaartallen', () => {
+    let g = run(live(), { type: 'goto', phase: 'transition', step: 'ready' })
+    for (let s = 0; s < 3; s++) g = run(g, { type: 'judgeAll', song: s })
+    const v = teamView(g, 0)
+    expect(scores(v)).toEqual(scores(g))
+    expect(v.songs.every((x) => x.title === '' && x.year === null)).toBe(true)
+  })
+
   it('hoes pas na de onthulling', () => {
     let g = run(live(), { type: 'judgeAll', song: 0 }, { type: 'judgeAll', song: 1 }, { type: 'judgeAll', song: 2 }, { type: 'goto', phase: 'reveal', song: 0, step: 'select' })
     const covers = ['data:image/jpeg;base64,AAA']

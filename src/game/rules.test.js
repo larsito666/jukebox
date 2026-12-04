@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HALF, TEAMS, allJudged, fmtPoints, songPoints, forceTie, initialGame, openJudgements, isCorrectSlot, placementOf, ranking, reducer, scores, settledSlot, songsOf, timelineBefore, verdictOf } from './rules.js'
+import { HALF, TEAMS, allJudged, gainSince, standingsAfter, fmtPoints, songPoints, forceTie, initialGame, openJudgements, isCorrectSlot, placementOf, ranking, reducer, scores, settledSlot, songsOf, timelineBefore, verdictOf } from './rules.js'
 
 const run = (g, ...actions) => actions.reduce(reducer, g)
 const totals = (g) => scores(g).map((r) => r.total)
@@ -19,21 +19,37 @@ function playIntro(g, mine = () => ({ artist: '', title: '' })) {
 const judgeAll = (g) => Array.from({ length: g.songCount }, (_, s) => ({ type: 'judgeAll', song: s })).reduce(reducer, g)
 
 describe('spelregels', () => {
-  it('toont geen punten tijdens de introquiz en de overgang', () => {
+  it('geen punten tijdens de introquiz; tussenstand van fase 1 in de overgang zodra alles beoordeeld is', () => {
     let g = playIntro(initialGame(10), (s, song) => ({ artist: song.artist, title: song.title }))
     expect(totals(g)).toEqual([0, 0, 0, 0])
     g = run(g, { type: 'goto', phase: 'transition', step: 'ready' })
-    expect(totals(g)).toEqual([0, 0, 0, 0])
+    expect(totals(g)).toEqual([0, 0, 0, 0]) // nog niet beoordeeld
+    g = judgeAll(g)
+    expect(scores(g)[0]).toMatchObject({ artist: 10, title: 10, timeline: 0, total: 20 })
   })
 
-  it('telt artiest en titel pas vanaf de persoonlijke resultaten, tijdlijn pas na het jaartal', () => {
+  it('fase 2: alleen het tijdlijnpunt komt erbij, na de jaartalonthulling', () => {
     let g = judgeAll(playIntro(initialGame(10), (s, song) => ({ artist: song.artist, title: song.title })))
-    g = run(g, { type: 'goto', phase: 'reveal', song: 0, step: 'reveal' })
-    expect(totals(g)[0]).toBe(0)
-    g = run(g, { type: 'step', step: 'verdict' })
-    expect(scores(g)[0]).toMatchObject({ artist: 1, title: 1, timeline: 0 })
+    g = run(g, { type: 'goto', phase: 'reveal', song: 0, step: 'verdict' })
+    expect(scores(g)[0]).toMatchObject({ artist: 10, title: 10, timeline: 0 })
     g = run(g, { type: 'step', step: 'result' })
-    expect(scores(g)[0]).toMatchObject({ artist: 1, title: 1, timeline: 1, total: 3 }) // eerste plaat: automatisch 1 punt
+    expect(scores(g)[0]).toMatchObject({ timeline: 1, total: 21 }) // eerste plaat: automatisch 1 punt
+  })
+
+  it('tussenstand in fase 2 na elke 5 nummers, niet na het laatste (dan de eindstand)', () => {
+    const at = (n) => Array.from({ length: n }, (_, s) => s).filter((s) => standingsAfter({ songCount: n }, s))
+    expect(at(10)).toEqual([4])
+    expect(at(15)).toEqual([4, 9])
+    expect(at(5)).toEqual([])
+    expect(at(3)).toEqual([])
+  })
+
+  it('de + in de tussenstand telt de tijdlijnpunten sinds de vorige stand', () => {
+    let g = judgeAll(playIntro(initialGame(15)))
+    g = run(g, { type: 'goto', phase: 'reveal', song: 9, step: 'standings', prefill: true })
+    const tl = (from, to, t) => Array.from({ length: to - from + 1 }, (_, i) => from + i).filter((s) => placementOf(g, s, t)?.ok).length
+    expect(gainSince(g, 9, 1)).toBe(tl(5, 9, 1))
+    expect(gainSince(g, 4, 1)).toBe(tl(0, 4, 1))
   })
 
   it('eerste nummer levert iedereen automatisch een tijdlijnpunt op', () => {
@@ -111,7 +127,7 @@ describe('spelregels', () => {
     g = run(g, { type: 'judge', song: 0, team: 0, field: 'artist', value: HALF })
     expect(verdictOf(g, 0, 0, 'artist')).toMatchObject({ ok: false, half: true, points: 0.5 })
     g = run(g, { type: 'goto', phase: 'reveal', song: 0, step: 'result' })
-    expect(scores(g)[0]).toMatchObject({ artist: 0.5, title: 1, timeline: 1, total: 2.5 })
+    expect(scores(g)[0]).toMatchObject({ artist: 9.5, title: 10, timeline: 1, total: 20.5 })
     expect(songPoints(g, 0, 0).total).toBe(2.5)
     expect([fmtPoints(2.5), fmtPoints(0.5), fmtPoints(3)]).toEqual(['2½', '½', '3'])
     expect(ranking([2.5, 2.5, 3, 0]).map((r) => r.rank)).toEqual([1, 2, 2, 4])

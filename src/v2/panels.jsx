@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { code } from './scene/JukeboxScene.js'
 import { audio } from '../demo/audio.js'
-import { fmtPoints, maxScore, allDone, doneTeams, openJudgements, placementOf, ranking, scores, settledSlot, songPoints, teamsOf, timelineBefore, verdictOf } from '../game/rules.js'
+import { fmtPoints, maxScore, allDone, allJudged, gainSince, standingsAfter, doneTeams, openJudgements, placementOf, ranking, scores, settledSlot, teamsOf, timelineBefore, verdictOf } from '../game/rules.js'
 import { GEMS } from './teams.js'
 
 const panelMotion = {
@@ -79,7 +79,7 @@ function orgCueLabel(g) {
   if (phase === 'lobby') return g.joined === teamsOf(g).length ? 'Start de show' : null
   if (phase === 'intro' && step === 'done') return last ? 'Naar fase 2' : 'Volgend nummer'
   if (phase === 'transition' && step === 'ready') return 'Start fase 2'
-  if (phase === 'reveal' && step === 'standings') return last ? 'Naar de finale' : 'Volgend nummer'
+  if (phase === 'reveal' && (step === 'standings' || (step === 'result' && !standingsAfter(g, song)))) return last ? 'Naar de finale' : 'Volgend nummer'
   if (phase === 'finale') return null
   return null
 }
@@ -183,34 +183,15 @@ export function WaitingPanel({ g }) {
   )
 }
 
-// ───────────────────────── Overgang ─────────────────────────
-const TRANSITION_LINES = ['Alle antwoorden zijn gegeven', 'Maar niemand weet nog…', 'hoeveel punten hij heeft']
-
+// ───────────────────────── Overgang: tussenstand na fase 1 ─────────────────────────
 export function TransitionOverlay({ g }) {
-  const [line, setLine] = useState(0)
-  useEffect(() => {
-    if (g.step !== 'build') return setLine(TRANSITION_LINES.length)
-    setLine(0)
-    const ts = TRANSITION_LINES.map((_, i) => setTimeout(() => setLine(i + 1), 600 + i * 1500))
-    return () => ts.forEach(clearTimeout)
-  }, [g.step])
   const ready = g.step === 'ready'
+  if (ready && allJudged(g)) return <StandingsPanel g={g} title="Tussenstand na fase 1" />
   return (
     <motion.div className="g-transition" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <div className="gt-lines">
-        <AnimatePresence>
-          {!ready &&
-            TRANSITION_LINES.slice(0, line).map((l, i) => (
-              <motion.p key={l} className={`gt-line l${i}`} initial={{ opacity: 0, y: 14, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0 }}>
-                {l}
-              </motion.p>
-            ))}
-        </AnimatePresence>
-        {ready && <Banner eyebrow="Fase 2" title="Onthulling" />}
-      </div>
       <Plate className="slim">
         <GemRow teams={teamsOf(g)} lit={ready ? teamsOf(g).map((t) => t.id) : []} extra={() => <b className="q">?</b>} />
-        <p className="p-note">{ready ? 'Wachten op de organisatie…' : `${g.songCount} van ${g.songCount} nummers gespeeld`}</p>
+        <p className="p-note">{ready ? 'De organisatie telt de punten…' : `${g.songCount} van ${g.songCount} nummers gespeeld`}</p>
       </Plate>
     </motion.div>
   )
@@ -245,7 +226,7 @@ export function VerdictPanel({ g, song, userFile }) {
             <span className="v-label">{r.label}</span>
             <span className={`v-text ${r.text ? '' : 'empty'}`}>{r.text || 'niet ingevuld'}</span>
             <motion.span className="seal" initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.9 + i * 0.6, type: 'spring', stiffness: 380, damping: 14 }}>
-              {r.points > 0 ? `+${fmtPoints(r.points)}` : '0'}
+              {r.ok ? '✓' : r.half ? '½' : '✕'}
             </motion.span>
           </motion.div>
         ))}
@@ -553,25 +534,25 @@ export function TimelinePanel({ g, dispatch, song, draft, setDraft }) {
   )
 }
 
-export function StandingsPanel({ g }) {
+export function StandingsPanel({ g, title }) {
   const sc = scores(g)
   const rows = ranking(sc.map((r) => r.total), teamsOf(g))
   const max = maxScore(g.songCount)
   return (
     <Plate>
       <div className="p-head">
-        <span className="c-eyebrow">Tussenstand na {g.song + 1} nummers</span>
+        <span className="c-eyebrow">{title ?? `Tussenstand na ${g.song + 1} nummers`}</span>
         <span className="p-hint">max {max}</span>
       </div>
       <div className="standings">
         {rows.map((t, i) => {
-          const gain = songPoints(g, g.song, t.id).total
+          const gain = g.phase === 'reveal' ? gainSince(g, g.song, t.id) : null
           return (
             <motion.div key={t.id} className={`st ${t.id === g.myTeam ? 'me' : ''}`} style={{ '--gem': GEMS[t.id] }} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 + i * 0.12 }}>
               <span className="st-rank">{t.rank}</span>
               <i className="gem" />
               <span className="st-name">{t.name}</span>
-              <span className="st-gain">+{fmtPoints(gain)}</span>
+              {gain != null && <span className="st-gain">+{fmtPoints(gain)}</span>}
               <span className="st-bar">
                 <motion.i initial={{ width: 0 }} animate={{ width: `${(t.total / max) * 100}%` }} transition={{ delay: 0.7 + i * 0.12, duration: 1.1, ease: [0.3, 0, 0.2, 1] }} />
               </span>

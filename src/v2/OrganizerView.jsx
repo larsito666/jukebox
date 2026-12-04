@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { code } from './scene/JukeboxScene.js'
 import { audio } from '../demo/audio.js'
 import { similarity } from '../demo/data.js'
-import { HALF, doneTeams, fmtPoints, openJudgements, scores, teamsOf, verdictOf } from '../game/rules.js'
+import { HALF, doneTeams, standingsAfter, fmtPoints, openJudgements, scores, teamsOf, verdictOf } from '../game/rules.js'
 import { SessionCard } from './SessionPanels.jsx'
 import { GEMS } from './teams.js'
 
@@ -17,7 +17,7 @@ const STATUS = {
   'intro.answer': 'Fragment speelt · teams antwoorden',
   'intro.done': 'Alle antwoorden binnen',
   'transition.build': 'Overgang naar fase 2',
-  'transition.ready': 'Klaar voor fase 2',
+  'transition.ready': 'Tussenstand na fase 1',
   'reveal.select': 'Fase 2',
   'reveal.reveal': 'Onthulling op het label',
   'reveal.verdict': 'Teams zien hun resultaten',
@@ -36,7 +36,7 @@ function nextLabel(g) {
   if (phase === 'transition') return step === 'build' ? 'Overslaan' : 'Start fase 2'
   if (phase === 'reveal') {
     if (step === 'place') return 'Tijdlijn sluiten'
-    if (step === 'standings') return last ? 'Naar de finale' : 'Volgend nummer'
+    if (step === 'standings' || (step === 'result' && !standingsAfter(g, song))) return last ? 'Naar de finale' : 'Volgend nummer'
     return 'Volgende stap'
   }
   return 'Nieuw spel'
@@ -53,7 +53,7 @@ export default function OrganizerView({ g, dispatch, songs, song, advance, repla
   const [tab, setTab] = useState(Math.max(0, g.song))
   useEffect(() => setTab(Math.max(0, g.song)), [g.song, g.phase])
   const inGame = g.phase === 'intro' || g.phase === 'reveal'
-  const phase2 = g.phase === 'reveal' || g.phase === 'finale'
+  const phase2 = g.phase === 'reveal' || g.phase === 'finale' || (g.phase === 'transition' && openTotal === 0)
   const sc = scores(g)
   const t = Math.min(tab, Math.max(0, played))
   return (
