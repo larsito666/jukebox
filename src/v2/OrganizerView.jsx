@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { code } from './scene/JukeboxScene.js'
 import { audio } from '../demo/audio.js'
 import { similarity } from '../demo/data.js'
-import { HALF, doneTeams, standingsAfter, fmtPoints, openJudgements, scores, teamsOf, verdictOf } from '../game/rules.js'
+import { HALF, doneTeams, gainSince, maxScore, ranking, standingsAfter, fmtPoints, openJudgements, scores, teamsOf, verdictOf } from '../game/rules.js'
 import { SessionCard } from './SessionPanels.jsx'
 import { GEMS } from './teams.js'
 
@@ -56,6 +56,7 @@ export default function OrganizerView({ g, dispatch, songs, song, advance, repla
   const phase2 = g.phase === 'reveal' || g.phase === 'finale' || (g.phase === 'transition' && openTotal === 0)
   const sc = scores(g)
   const t = Math.min(tab, Math.max(0, played))
+  const showStandings = (g.phase === 'transition' && g.step === 'ready' && openTotal === 0) || (g.phase === 'reveal' && g.step === 'standings') || g.phase === 'finale'
   return (
     <div className="org">
       <div className="go-card">
@@ -102,6 +103,29 @@ export default function OrganizerView({ g, dispatch, songs, song, advance, repla
           ))}
         </div>
       </div>
+
+      {showStandings && (
+        <div className="go-card">
+          <div className="p-head">
+            <span className="c-eyebrow">{g.phase === 'finale' ? 'Eindstand' : g.phase === 'transition' ? 'Tussenstand na fase 1' : `Tussenstand na ${g.song + 1} nummers`}</span>
+            <span className="p-hint">max {maxScore(g.songCount)}</span>
+          </div>
+          <div className="standings">
+            {ranking(sc.map((r) => r.total), TEAMS).map((r) => (
+              <div key={r.id} className="st" style={{ '--gem': GEMS[r.id] }}>
+                <span className="st-rank">{r.rank}</span>
+                <i className="gem" />
+                <span className="st-name">{r.name}</span>
+                {g.phase === 'reveal' && <span className="st-gain">+{fmtPoints(gainSince(g, g.song, r.id))}</span>}
+                <span className="st-bar">
+                  <i style={{ width: `${(r.total / maxScore(g.songCount)) * 100}%` }} />
+                </span>
+                <span className="st-score">{fmtPoints(r.total)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {live && g.phase === 'lobby' && (
         <div className="go-card">
