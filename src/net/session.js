@@ -600,6 +600,7 @@ export function useTeamSession(room) {
     const action = { ...a, team: teamRef.current }
     // Nog niet verstuurde tussenstand van hetzelfde veld vervangen (typen = veel kleine wijzigingen)
     if (action.type === 'draft') queue.current = queue.current.filter((p) => p.sent || !(p.a.type === 'draft' && p.a.song === action.song && p.a.field === action.field))
+    if (action.type === 'name') queue.current = queue.current.filter((p) => p.sent || p.a.type !== 'name')
     queue.current = [...queue.current, { a: action, seq: null, sent: false }]
     bump((n) => n + 1)
     ops.current.pump?.()

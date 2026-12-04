@@ -43,7 +43,7 @@ function loadNames() {
   return Array.from({ length: MAX_TEAMS }, (_, i) => `Team ${i + 1}`)
 }
 
-/** Aantal teams (1–4) en teamnamen. */
+/** Aantal teams (1–4). De teams kiezen zelf hun naam op hun telefoon (in de wachtkamer). */
 function TeamConfig({ count, names, onChange, locked }) {
   return (
     <div className="sess-teams">
@@ -57,24 +57,7 @@ function TeamConfig({ count, names, onChange, locked }) {
           ))}
         </span>
       </div>
-      {names.slice(0, count).map((n, i) => (
-        <label key={i} className="strip sess-strip" style={{ '--gem': GEMS[i] }}>
-          <span>
-            <i className="gem" /> {i + 1}
-          </span>
-          <input
-            value={n}
-            maxLength={24}
-            disabled={locked}
-            placeholder={`Team ${i + 1}`}
-            onChange={(e) => {
-              const next = names.slice()
-              next[i] = e.target.value
-              onChange(count, next)
-            }}
-          />
-        </label>
-      ))}
+      <p className="p-note small">Teams kiezen zelf hun naam op hun telefoon</p>
     </div>
   )
 }
@@ -266,7 +249,7 @@ export function HostVeil({ ready, source, prepared, g, room, url, session, onCon
   const problems = (source === 'quiz' && !syncing && prepared?.problems) || []
   const quizOk = st === 'ok' && problems.length === 0 && !syncing
   const canResume = saved?.room && saved.source === source && saved.songCount === g.songCount && st === 'ok' && !room
-  const teams = makeTeams(names.slice(0, count).map((name) => ({ name })))
+  const teams = makeTeams(Array.from({ length: count }, () => ({}))) // "Team 1" …: de teams kiezen zelf hun naam
   const create = async () => {
     setErr(null)
     setCreating(true)

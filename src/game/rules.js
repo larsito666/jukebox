@@ -17,6 +17,17 @@ export const STEPS = {
   finale: ['show'],
 }
 export const MAX_TEAMS = 4
+/** Maximale lengte van een teamnaam. */
+export const MAX_NAME = 24
+
+/** Teamnaam opschonen; null als hij leeg is of al door een ander team gebruikt wordt. */
+export function cleanTeamName(g, team, name) {
+  const n = String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME)
+  if (!n) return null
+  if (teamsOf(g).some((t) => t.id !== team && t.name.toLowerCase() === n.toLowerCase())) return null
+  return n
+}
+
 export const MIN_SONGS = 10
 export const MAX_SONGS = 15
 const EMPTY = { artist: '', title: '', submitted: false }
@@ -281,6 +292,11 @@ export function reducer(g, a) {
     }
     case 'forceTie':
       return forceTie(g)
+    case 'name': {
+      // Teamnaam, door het team zelf gekozen; alleen in de wachtkamer (gecontroleerd in teamAction)
+      if (g.phase !== 'lobby' || !teamsOf(g)[a.team]) return g
+      return { ...g, teams: teamsOf(g).map((t) => (t.id === a.team ? { ...t, name: a.name } : t)) }
+    }
     case 'reset':
       return initialGame(a.songCount ?? g.songCount, { view: g.view, myTeam: g.myTeam, autoplay: g.autoplay, sound: g.sound, live: g.live, online: g.online }, a.songs ?? (g.custom ? g.songs : null), a.teams ?? g.teams)
     default:

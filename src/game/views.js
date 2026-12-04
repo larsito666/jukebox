@@ -8,7 +8,7 @@
 // Nooit naar een telefoon: muziekbestanden of fragmenten, titels/artiesten van nummers die nog
 // niet onthuld zijn, verborgen jaartallen, antwoorden van andere teams en oordelen of
 // tijdlijnkeuzes die nog niet onthuld zijn.
-import { STEPS, revealedParts, stepIndex } from './rules.js'
+import { STEPS, cleanTeamName, revealedParts, stepIndex } from './rules.js'
 
 const BLANK_JUDGE = { artist: null, title: null }
 const MAX_TEXT = 120
@@ -71,11 +71,17 @@ const text = (v) => String(v ?? '').slice(0, MAX_TEXT)
 
 /**
  * Controleer een actie van een team. Geeft de toegestane actie terug (altijd voor het eigen
- * team) of null. Alleen: antwoord typen/inleveren in fase 1 en de tijdlijn in fase 2, steeds
+ * team) of null. Alleen: teamnaam in de wachtkamer, antwoord typen/inleveren in fase 1 en de tijdlijn in fase 2, steeds
  * voor het huidige nummer en het juiste spelmoment.
  */
 export function teamAction(g, team, a) {
   if (!a || !Number.isInteger(team) || team < 0 || team >= g.teams.length) return null
+  if (a.type === 'name') {
+    // Eigen teamnaam kiezen: alleen in de wachtkamer, niet leeg, niet gelijk aan een ander team
+    if (g.phase !== 'lobby') return null
+    const name = cleanTeamName(g, team, a.name)
+    return name ? { type: 'name', team, name } : null
+  }
   if (a.song !== g.song) return null
   const s = g.song
   if (a.type === 'draft' || a.type === 'submit') {

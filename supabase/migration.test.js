@@ -6,6 +6,7 @@ import { PGlite } from '@electric-sql/pglite'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 const MIGRATION = readFileSync(new URL('./migrations/20261203120000_jukebox_online.sql', import.meta.url), 'utf8')
+const TEAMNAAM = readFileSync(new URL('./migrations/20261204150000_teamnaam.sql', import.meta.url), 'utf8')
 
 const SUPABASE_STUB = `
   create role anon nologin;
@@ -55,6 +56,7 @@ beforeAll(async () => {
   const publication = /alter publication supabase_realtime add table ([^;]+);/
   expect(MIGRATION).toMatch(publication)
   await db.exec(MIGRATION.replace(publication, '-- (publicatie in test overgeslagen)'))
+  await db.exec(TEAMNAAM)
   for (const [k, id] of Object.entries(U)) await db.query('insert into auth.users (id, email, is_anonymous) values ($1, $2, $3)', [id, ANON.has(id) ? null : `${k}@voorbeeld.nl`, ANON.has(id)])
   await db.query('insert into public.organizers (user_id) values ($1)', [U.host])
 }, 60000)
@@ -123,13 +125,16 @@ describe('databasemigratie: toegang en spelregels aan de serverkant', () => {
     await fails(send(U.a, 0, 1), /duplicate key/) // zelfde actie opnieuw (bijv. na herverbinden)
     await fails(send(U.a, 0, 3, { type: 'judge', song: 0 }), /check constraint/) // beoordelen mag een team niet
     await fails(send(U.a, 0, 4, { type: 'draft', value: 'x'.repeat(3000) }), /check constraint/)
+    await fails(send(U.a, 0, 5, { type: 'naam', name: 'x' }), /check constraint/) // onbekend type
+    await fails(send(U.a, 0, 6, { type: 'name', name: 'x'.repeat(3000) }), /check constraint/) // te groot
     await fails(
       as(U.a, (q) => q(`insert into actions (session_id, team, user_id, epoch, seq, action) values ($1, 0, $2, 'epoch-1', 9, '{"type":"submit"}')`, [sid, U.b])),
       /permission denied/,
     ) // namens een ander toestel
     await send(U.b, 1, 1)
+    await send(U.b, 1, 2, { type: 'name', name: 'De Draaitafels' }) // eigen teamnaam (migratie teamnaam)
     expect((await as(U.a, (q) => q('select team from actions'))).map((r) => r.team)).toEqual([0])
-    expect((await as(U.host, (q) => q('select team from actions order by id'))).map((r) => r.team)).toEqual([0, 1])
+    expect((await as(U.host, (q) => q('select team from actions order by id'))).map((r) => r.team)).toEqual([0, 1, 1])
     await fails(as(U.a, (q) => q(`update actions set seq = 99`)), /permission denied/)
   })
 

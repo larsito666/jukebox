@@ -81,6 +81,22 @@ describe('teamweergave (telefoon)', () => {
 })
 
 describe('acties van een team', () => {
+  it('eigen teamnaam: alleen in de wachtkamer, opgeschoond, niet leeg en niet dubbel', () => {
+    let g = live(3)
+    const a = teamAction(g, 1, { type: 'name', team: 2, name: '  De   Draaitafels  ' })
+    expect(a).toEqual({ type: 'name', team: 1, name: 'De Draaitafels' }) // altijd het eigen team
+    g = run(g, a)
+    expect(g.teams.map((t) => t.name)).toEqual(['Team 1', 'De Draaitafels', 'Team 3'])
+    expect(teamAction(g, 0, { type: 'name', name: 'de draaitafels' })).toBeNull() // al gekozen
+    expect(teamAction(g, 0, { type: 'name', name: '   ' })).toBeNull()
+    expect(teamAction(g, 0, { type: 'name', name: 'x'.repeat(60) }).name).toHaveLength(24)
+    expect(teamAction(g, 1, { type: 'name', name: 'De Draaitafels' })).not.toBeNull() // eigen naam opnieuw mag
+    g = run(g, { type: 'goto', phase: 'opening' })
+    expect(teamAction(g, 0, { type: 'name', name: 'Te laat' })).toBeNull()
+    expect(run(g, { type: 'name', team: 0, name: 'Te laat' }).teams[0].name).toBe('Team 1')
+    expect(actionLater(g, { type: 'name', name: 'x' })).toBe(false)
+  })
+
   it('alleen voor het eigen team, het huidige nummer en het juiste moment', () => {
     let g = run(live(), { type: 'goto', phase: 'intro', song: 1, step: 'answer' })
     expect(teamAction(g, 0, { type: 'draft', song: 1, team: 1, field: 'artist', value: 'x' })).toMatchObject({ team: 0 })

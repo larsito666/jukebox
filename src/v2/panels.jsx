@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { songNo } from './scene/JukeboxScene.js'
 import { audio } from '../demo/audio.js'
-import { fmtPoints, maxScore, allDone, gainSince, standingsAfter, doneTeams, openJudgements, placementOf, ranking, scores, settledSlot, teamsOf, timelineBefore, verdictOf } from '../game/rules.js'
+import { MAX_NAME, fmtPoints, maxScore, allDone, gainSince, standingsAfter, doneTeams, openJudgements, placementOf, ranking, scores, settledSlot, teamsOf, timelineBefore, verdictOf } from '../game/rules.js'
 import { GEMS } from './teams.js'
 
 const panelMotion = {
@@ -85,7 +85,40 @@ function orgCueLabel(g) {
 }
 
 // ───────────────────────── Wachtkamer ─────────────────────────
-export function LobbyPanel({ g }) {
+/** Telefoon in de wachtkamer: eigen teamnaam kiezen (tot de show begint). */
+function TeamNameForm({ g, dispatch }) {
+  const me = g.myTeam
+  const current = teamsOf(g)[me]?.name ?? ''
+  const isDefault = current === `Team ${me + 1}`
+  const [value, setValue] = useState(isDefault ? '' : current)
+  const clean = value.replace(/\s+/g, ' ').trim()
+  const taken = teamsOf(g).some((t) => t.id !== me && t.name.toLowerCase() === clean.toLowerCase())
+  const saved = !!clean && clean === current
+  return (
+    <form
+      className="plate-form team-name"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!clean || taken || saved) return
+        audio.play('coin')
+        dispatch({ type: 'name', team: me, name: clean })
+        e.currentTarget.querySelector('input')?.blur()
+      }}
+    >
+      <label className="strip">
+        <span>Naam</span>
+        <input value={value} onChange={(e) => setValue(e.target.value)} maxLength={MAX_NAME} placeholder={`Team ${me + 1}`} autoComplete="off" enterKeyHint="done" />
+      </label>
+      <button className="brass" disabled={!clean || taken || saved}>
+        <i className="jewel" />
+        {saved ? 'Opgeslagen ✓' : 'Opslaan'}
+      </button>
+      {taken && <p className="p-note small">Deze naam is al gekozen</p>}
+    </form>
+  )
+}
+
+export function LobbyPanel({ g, dispatch, mode }) {
   const teams = teamsOf(g)
   const lit = g.live ? (g.online ?? []) : teams.filter((t) => t.id < g.joined).map((t) => t.id)
   const all = lit.length === teams.length
@@ -97,6 +130,7 @@ export function LobbyPanel({ g }) {
           {lit.length} / {teams.length} {teams.length === 1 ? 'team' : 'teams'} binnen
         </span>
       </div>
+      {mode === 'team' && <TeamNameForm g={g} dispatch={dispatch} />}
       <GemRow teams={teams} lit={lit} />
       <p className="p-note">{all ? 'Iedereen is binnen' : 'Wachten op de andere teams…'}</p>
     </Plate>

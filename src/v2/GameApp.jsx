@@ -500,7 +500,8 @@ export default function GameApp({ source = 'demo', mode = 'solo', room: teamRoom
   const solo = mode === 'solo'
 
   /** Organisatie: nieuwe sessie (of teams aangepast in de wachtkamer). */
-  const configureTeams = (teams) => hg.phase === 'lobby' && hostDispatch({ type: 'reset', teams })
+  // Aantal teams wijzigen in de wachtkamer: al door teams gekozen namen blijven staan
+  const configureTeams = (teams) => hg.phase === 'lobby' && hostDispatch({ type: 'reset', teams: teams.map((t, i) => hg.teams[i] ?? t) })
   const newSession = async (teams, code) => {
     const old = room
     const final = await createSession(code, teams) // fout → melding in HostVeil
