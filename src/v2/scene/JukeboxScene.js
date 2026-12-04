@@ -1060,14 +1060,14 @@ export class JukeboxScene {
   /**
    * Plaat uit het rek pakken en op de draaitafel leggen; resolved zodra de naald in de
    * groef zit. Met `cinematic` volgt de camera de handeling: koepel → plaat in de klauw →
-   * laag over de draaitafel.
+   * laag over de draaitafel. `speed` > 1 = sneller (zelfde bewegingen, ook de camera).
    */
-  loadRecord(i, { cinematic = false, play = true } = {}) {
+  loadRecord(i, { cinematic = false, play = true, speed = 1 } = {}) {
     const rec = this.records[i]
     this.current = i
     this.playing = false
     const home = this.rackPose(i)
-    const tl = gsap.timeline()
+    const tl = gsap.timeline().timeScale(speed)
     this.seq?.kill()
     this.seq = tl
     const grip = new THREE.Vector3(home.x, home.y + REC_R, home.z)
@@ -1076,7 +1076,7 @@ export class JukeboxScene {
     const tilt = PLATTER.tilt - Math.PI / 2
     const final = this.platterGrip()
 
-    if (cinematic) tl.call(() => this.applyFraming('dome', 2.2), null, 0)
+    if (cinematic) tl.call(() => this.applyFraming('dome', 2.2 / speed), null, 0)
     tl.add(this.pressKeys(code(i)), 0.3)
     // 1. Portaal naar de plaat; klauw draait mee met de stand van het rek
     tl.call(() => this.sfx('motor', 1.0), null, 1.0)
@@ -1091,13 +1091,13 @@ export class JukeboxScene {
     }, null, 2.62)
     // 3. Optillen, naar de camera draaien en naar voren brengen (label in beeld)
     this.gantryTo(tl, above.clone().setY(above.y - 0.01), 2.7, 0.55)
-    if (cinematic) tl.call(() => this.applyFraming('present', 1.7), null, 2.8)
+    if (cinematic) tl.call(() => this.applyFraming('present', 1.7 / speed), null, 2.8)
     tl.call(() => this.sfx('motor', 0.9), null, 3.2)
     this.gantryTo(tl, present, 3.2, 1.0)
     tl.to(this.claw.rotation, { y: 0, duration: 0.9, ease: 'power2.inOut' }, 3.25)
     // 4. Plaat kantelt in de klauw en zakt op de spil
     tl.to(this.holder.rotation, { x: tilt, duration: 0.9, ease: 'power2.inOut' }, 4.55)
-    if (cinematic) tl.call(() => this.applyFraming('deck', 3.0, 'power2.inOut'), null, 4.6)
+    if (cinematic) tl.call(() => this.applyFraming('deck', 3.0 / speed, 'power2.inOut'), null, 4.6)
     tl.call(() => this.sfx('motor', 0.9), null, 5.2)
     this.gantryTo(tl, final.clone().setY(final.y + 0.03), 5.2, 0.7)
     this.gantryTo(tl, final, 5.9, 0.45, 'power1.inOut')
@@ -1194,14 +1194,14 @@ export class JukeboxScene {
     return new Promise((res) => tl.call(res, null, 1.6))
   }
 
-  /** Plaat terug in het rek. */
-  returnRecord() {
+  /** Plaat terug in het rek (`speed` > 1 = sneller, zelfde bewegingen). */
+  returnRecord({ speed = 1 } = {}) {
     const i = this.current
     if (i < 0) return Promise.resolve()
     const rec = this.records[i]
     const home = this.rackPose(i)
     this.current = -1
-    const tl = gsap.timeline()
+    const tl = gsap.timeline().timeScale(speed)
     this.seq?.kill()
     this.seq = tl
     this.brake?.kill()

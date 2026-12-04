@@ -34,6 +34,9 @@ import { GEMS } from './teams.js'
 // Fragmentlengtes van de demonummers (een voorbereide quiz gebruikt de eigen fragmenten)
 export const FRAGMENT = { intro: 12, chorus: 45 }
 
+/** Tempo van de plaatwissel vanaf het tweede nummer (1 = oorspronkelijk; 1,35 = 35% sneller). */
+const RECORD_SPEED = 1.35
+
 const noop = () => {}
 
 /**
@@ -253,6 +256,8 @@ export default function GameApp({ source = 'demo', mode = 'solo', room: teamRoom
         }
         return
       }
+      // Plaatwissel vanaf het tweede nummer (fase 1 en 2) sneller: zelfde bewegingen, ±3,5 s korter
+      const speed = g.song > 0 ? RECORD_SPEED : 1
       if (phase === 'intro') {
         s.setParty(false)
         s.setOrbit(0)
@@ -262,13 +267,13 @@ export default function GameApp({ source = 'demo', mode = 'solo', room: teamRoom
           stopMusic(0.5)
           later(600, () => preload(song))
           if (s.current >= 0) {
-            s.applyFraming('dome', 1.8)
-            await s.returnRecord()
+            s.applyFraming('dome', 1.8 / speed)
+            await s.returnRecord({ speed })
             if (!live()) return
           }
           labelFor(g.song, false)
           if (late) return ensurePlaced()
-          await s.loadRecord(g.song, { cinematic: true })
+          await s.loadRecord(g.song, { cinematic: true, speed })
           if (!live()) return
           ctl({ type: 'step', step: 'answer', keepConfirmed: true })
           return
@@ -324,13 +329,13 @@ export default function GameApp({ source = 'demo', mode = 'solo', room: teamRoom
           s.setParty(false, 1.2)
           labelFor(g.song, false)
           if (s.current >= 0) {
-            s.applyFraming('dome', 1.8)
-            await s.returnRecord()
+            s.applyFraming('dome', 1.8 / speed)
+            await s.returnRecord({ speed })
             if (!live()) return
           }
           if (late) return ensurePlaced()
-          audio.play('drumroll', 6.5, 0.6)
-          await s.loadRecord(g.song, { cinematic: true, play: false })
+          audio.play('drumroll', 6.5 / speed, 0.6)
+          await s.loadRecord(g.song, { cinematic: true, play: false, speed })
           if (!live()) return
           ctl({ type: 'step', step: 'reveal' })
           return
