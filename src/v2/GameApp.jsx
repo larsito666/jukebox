@@ -115,22 +115,31 @@ export default function GameApp({ source = 'demo', mode = 'solo', room: teamRoom
   const compact = useNarrow(host)
   useEffect(() => sceneRef.current?.setRendering(!compact), [compact, ready])
 
-  // ───── Organisatie: scherm aan houden en geluid na een onderbreking hervatten ─────
+  // ───── Scherm aan houden (organisatie én teams) en geluid na een onderbreking hervatten ─────
   useEffect(() => {
-    if (!host || !startedLocal) return
+    if (!(host ? startedLocal : team && started)) return
     let lock = null
     let alive = true
+    let pending = false
     const keepAwake = async () => {
-      if (!alive || document.visibilityState !== 'visible' || lock) return
+      if (!alive || document.visibilityState !== 'visible' || lock || pending || !navigator.wakeLock) return
+      pending = true
       try {
-        lock = await navigator.wakeLock?.request('screen')
-        lock?.addEventListener('release', () => (lock = null))
+        const l = await navigator.wakeLock.request('screen')
+        if (!alive) return void l.release().catch(() => {})
+        lock = l
+        l.addEventListener('release', () => (lock = null))
       } catch {
         /* niet ondersteund of geweigerd: scherm volgt de instelling van het toestel */
+      } finally {
+        pending = false
       }
     }
     // iOS pauzeert het geluid bij bijv. een melding of vergrendelen; de eerstvolgende tik hervat het
-    const wake = () => audio.ctx && audio.ctx.state !== 'running' && audio.ctx.resume().catch(() => {})
+    const wake = () => {
+      keepAwake() // opnieuw proberen na een tik (sommige browsers willen een gebruikersactie)
+      if (host && audio.ctx && audio.ctx.state !== 'running') audio.ctx.resume().catch(() => {})
+    }
     const onVisible = () => {
       keepAwake()
       wake()
@@ -144,7 +153,7 @@ export default function GameApp({ source = 'demo', mode = 'solo', room: teamRoom
       document.removeEventListener('visibilitychange', onVisible)
       document.removeEventListener('pointerdown', wake, true)
     }
-  }, [host, startedLocal])
+  }, [host, team, startedLocal, started])
 
   // ───── Voorbereide quiz laden (instellingen en hoezen; muziek pas per nummer) ─────
   useEffect(() => {
