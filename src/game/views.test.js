@@ -62,11 +62,12 @@ describe('teamweergave (telefoon)', () => {
     expect(scores(v)).toEqual(scores(g))
   })
 
-  it('tussenstand na fase 1: de telefoon berekent dezelfde stand, zonder titels of jaartallen', () => {
+  it('overgang: geen oordelen, titels of jaartallen op de telefoon, ook niet als alles beoordeeld is', () => {
     let g = run(live(), { type: 'goto', phase: 'transition', step: 'ready' })
     for (let s = 0; s < 3; s++) g = run(g, { type: 'judgeAll', song: s })
     const v = teamView(g, 0)
-    expect(scores(v)).toEqual(scores(g))
+    expect(v.judge.flat().every((j) => j.artist === null && j.title === null)).toBe(true)
+    expect(scores(v).map((r) => r.total)).toEqual(scores(g).map((r) => r.total))
     expect(v.songs.every((x) => x.title === '' && x.year === null)).toBe(true)
   })
 

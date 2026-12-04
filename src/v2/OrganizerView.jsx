@@ -17,7 +17,7 @@ const STATUS = {
   'intro.answer': 'Fragment speelt · teams antwoorden',
   'intro.done': 'Alle antwoorden binnen',
   'transition.build': 'Overgang naar fase 2',
-  'transition.ready': 'Tussenstand na fase 1',
+  'transition.ready': 'Klaar voor fase 2',
   'reveal.select': 'Fase 2',
   'reveal.reveal': 'Onthulling op het label',
   'reveal.verdict': 'Teams zien hun resultaten',
@@ -53,10 +53,10 @@ export default function OrganizerView({ g, dispatch, songs, song, advance, repla
   const [tab, setTab] = useState(Math.max(0, g.song))
   useEffect(() => setTab(Math.max(0, g.song)), [g.song, g.phase])
   const inGame = g.phase === 'intro' || g.phase === 'reveal'
-  const phase2 = g.phase === 'reveal' || g.phase === 'finale' || (g.phase === 'transition' && openTotal === 0)
+  const phase2 = g.phase === 'reveal' || g.phase === 'finale'
   const sc = scores(g)
   const t = Math.min(tab, Math.max(0, played))
-  const showStandings = (g.phase === 'transition' && g.step === 'ready' && openTotal === 0) || (g.phase === 'reveal' && g.step === 'standings') || g.phase === 'finale'
+  const showStandings = (g.phase === 'reveal' && g.step === 'standings') || g.phase === 'finale'
   return (
     <div className="org">
       <div className="go-card">
@@ -107,8 +107,7 @@ export default function OrganizerView({ g, dispatch, songs, song, advance, repla
       {showStandings && (
         <div className="go-card">
           <div className="p-head">
-            <span className="c-eyebrow">{g.phase === 'finale' ? 'Eindstand' : g.phase === 'transition' ? 'Tussenstand na fase 1' : `Tussenstand na ${g.song + 1} nummers`}</span>
-            <span className="p-hint">max {maxScore(g.songCount)}</span>
+            <span className="c-eyebrow">{g.phase === 'finale' ? 'Eindstand' : 'Tussenstand'}</span>
           </div>
           <div className="standings">
             {ranking(sc.map((r) => r.total), TEAMS).map((r) => (
