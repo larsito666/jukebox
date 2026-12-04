@@ -330,9 +330,6 @@ export default function PrepApp() {
             Opslag {mb(est.usage)} MB{est.quota ? ` van ${(est.quota / 1024 ** 3).toFixed(est.quota < 10 * 1024 ** 3 ? 1 : 0)} GB` : ''} · {est.persisted ? 'permanent' : 'niet gegarandeerd'}
           </span>
         )}
-        <a className="pr-link" href="#/">
-          Demo
-        </a>
         <a className="pr-link" href="#/audiotest">
           Audiotest
         </a>

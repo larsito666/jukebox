@@ -7,14 +7,19 @@ import PrepApp from './prep/PrepApp.jsx'
 import './audiotest.css'
 
 // Eenvoudige hash-routing:
-//   #/            → demo: volledig spel op de realistische 3D-jukebox (three.js)
+//   (leeg) of #/  → organisatiescherm met de voorbereide quiz (zelfde als #/organisatie)
+//   #/demo        → demo: volledig spel op de 3D-jukebox met gesimuleerde teams (niet gelinkt)
 //   #/spel        → (oud adres) gaat naar #/organisatie
 //   #/voorbereiding → voorbereidingsmodule voor de organisatie
 //   #/organisatie → multiplayer: deze computer is de organisatie (voorbereide quiz)
 //   #/organisatie/demo → idem met de demonummers (zonder eigen muziek)
 //   #/team/CODE   → multiplayer: telefoon van een team (via QR-code)
+//   ?team=CODE    → uitnodigingslink (WhatsApp/QR, zonder #); wordt omgezet naar #/team/CODE
 //   #/v1          → eerste visuele demo (fase 2, CSS)
 //   #/audiotest   → technische audiotest (fase 1)
+const invite = new URLSearchParams(location.search).get('team')
+if (invite) history.replaceState(null, '', `${location.pathname}#/team/${encodeURIComponent(invite)}`)
+
 function getRoute() {
   const h = location.hash
   if (h.startsWith('#/audiotest')) return 'audiotest'
@@ -28,7 +33,8 @@ function getRoute() {
   if (h.startsWith('#/organisatie/demo')) return 'org-demo'
   if (h.startsWith('#/organisatie')) return 'org'
   if (h.startsWith('#/team')) return 'team'
-  return 'v2'
+  if (h.startsWith('#/demo')) return 'v2'
+  return 'org' // hoofdadres: het echte organisatiescherm
 }
 
 function useRoute() {

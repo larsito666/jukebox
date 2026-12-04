@@ -155,7 +155,7 @@ export default function DemoMenu({ state, dispatch, songs, song, advance, setUse
                 {userFile && <small className="dm-hint">Hoes: {userFile.meta?.coverUrl ? `gevonden (${userFile.meta.coverSource})` : 'niet gevonden'}</small>}
                 {fileErr && <small className="dm-hint err">{fileErr}</small>}
               </Row>
-              <a className="dm-link" href="#/">Nieuw realistisch ontwerp →</a>
+              <a className="dm-link" href="#/demo">Nieuw realistisch ontwerp →</a>
               <a className="dm-link" href="#/audiotest">Audiotest (fase 1) →</a>
             </motion.div>
           </>

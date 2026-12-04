@@ -59,6 +59,7 @@ export default function GameApp({ source = 'demo', mode = 'solo', room: teamRoom
   const ctl = team ? noop : hostDispatch
   const songs = useMemo(() => songsOf(g), [g.songs])
   const [prepared, setPrepared] = useState(source === 'quiz' ? { status: 'loading' } : null)
+  const [quizRev, setQuizRev] = useState(0) // na het binnenhalen uit de cloud: quiz opnieuw laden
   const song = songs[g.song]
   const hostRef = useRef(null)
   const sceneRef = useRef(null)
@@ -164,7 +165,7 @@ export default function GameApp({ source = 'demo', mode = 'solo', room: teamRoom
       setPrepared({ status: 'ok', name: quiz.name, problems: quizProblems(quiz, present), count: list.length, ready })
     })().catch((e) => setPrepared({ status: 'error', error: e.message }))
     return () => urls.forEach((u) => URL.revokeObjectURL(u))
-  }, [source])
+  }, [source, quizRev])
   // Telefoon: nooit geluid (de muziek speelt alleen op de computer van de organisatie)
   useEffect(() => audio.setEnabled(team ? false : g.sound), [g.sound, team])
 
@@ -550,6 +551,7 @@ export default function GameApp({ source = 'demo', mode = 'solo', room: teamRoom
           onCreate={newSession}
           onResume={resume}
           onStart={start}
+          onQuizChanged={() => setQuizRev((r) => r + 1)}
         />
       )}
       {!started && team && <JoinVeil room={teamRoom} net={net} ready={ready} />}
@@ -699,10 +701,11 @@ function StartVeil({ ready, onStart, userFile, setUserFile }) {
   )
 }
 
-/** Uitnodigingslink voor de telefoons: dit online adres + de sessiecode. */
+/** Uitnodigingslink voor de telefoons: dit online adres + de sessiecode. Bewust zonder #: WhatsApp
+ *  en andere apps laten het deel na een # soms weg, en dan zou de telefoon in de demo belanden. */
 function useShareUrl(room) {
   if (!room) return null
-  return { href: `${location.origin}${location.pathname}#/team/${room}` }
+  return { href: `${location.origin}${location.pathname}?team=${room}` }
 }
 
 /** Smal scherm (telefoon) voor de organisatie? */

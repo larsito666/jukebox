@@ -188,7 +188,7 @@ export default function AudioTest() {
 
   return (
     <main className="audiotest">
-      <p className="backlink"><a href="#/">← Terug naar de jukebox</a></p>
+      <p className="backlink"><a href="#/voorbereiding">← Terug naar de voorbereiding</a></p>
       <h1>Jukebox – Audio Proof of Concept</h1>
       <p className="note">
         Alles wordt lokaal in deze browser verwerkt. Het muziekbestand wordt nergens naartoe gestuurd.

@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import qrcode from 'qrcode-generator'
 import { MAX_TEAMS, makeTeams } from '../game/rules.js'
 import { hostSave, newRoomCode, useOrganizerAuth } from '../net/session.js'
+import { useCloudQuiz } from '../prep/cloud.js'
 import { GEMS } from './teams.js'
 
 const TEAMS_KEY = 'jukebox-teamnamen'
@@ -169,6 +170,43 @@ export function SessionCard({ room, url, teams, online, status, compact = false 
   )
 }
 
+/** Quiz in de privé-cloud: status, voortgang en (bij verschil) de keuze van de organisator. */
+function CloudStatus({ cloud }) {
+  const n = cloud.total ? ` ${cloud.done}/${cloud.total}` : ''
+  if (cloud.state === 'checking') return <div className="cloud-chip">Quiz controleren in de cloud…</div>
+  if (cloud.state === 'down') return <div className="cloud-chip busy">Quiz downloaden…{n}</div>
+  if (cloud.state === 'up') return <div className="cloud-chip busy">Quiz opslaan in de cloud…{n}</div>
+  if (cloud.state === 'ok') return <div className="cloud-chip ok">Opgeslagen in de cloud</div>
+  if (cloud.state === 'protect' || cloud.state === 'conflict')
+    return (
+      <div className="cloud-chip warn">
+        {cloud.state === 'protect' ? 'De quiz in deze browser is onvolledig; de cloudversie blijft bewaard.' : 'De quiz in deze browser verschilt van de cloudversie.'}
+        <span className="cloud-actions">
+          <button type="button" className="brass ghost tiny" onClick={() => confirm('Cloudversie laden? De quiz in deze browser wordt vervangen.') && cloud.useCloud()}>
+            Cloudversie laden
+          </button>
+          {cloud.state === 'conflict' && (
+            <button type="button" className="brass ghost tiny" onClick={() => confirm('Deze versie in de cloud zetten? De cloudversie wordt vervangen.') && cloud.useLocal()}>
+              Deze versie opslaan
+            </button>
+          )}
+        </span>
+      </div>
+    )
+  if (cloud.state === 'error')
+    return (
+      <div className="cloud-chip warn">
+        Cloud niet bereikbaar: {cloud.error}
+        <span className="cloud-actions">
+          <button type="button" className="brass ghost tiny" onClick={cloud.retry}>
+            Opnieuw
+          </button>
+        </span>
+      </div>
+    )
+  return null
+}
+
 /** Organisatie, vóór de start: quizstatus, teams, sessie aanmaken/hervatten, QR-code, starten. */
 /** Inloggen als organisator (alleen accounts die in Supabase als organisator zijn toegevoegd). */
 function OrganizerLogin({ auth }) {
@@ -215,16 +253,18 @@ function OrganizerLogin({ auth }) {
   )
 }
 
-export function HostVeil({ ready, source, prepared, g, room, url, session, onConfigure, onCreate, onResume, onStart }) {
+export function HostVeil({ ready, source, prepared, g, room, url, session, onConfigure, onCreate, onResume, onStart, onQuizChanged }) {
   const auth = useOrganizerAuth()
+  const cloud = useCloudQuiz(source === 'quiz' && auth.status === 'in', onQuizChanged)
+  const syncing = ['checking', 'down', 'up'].includes(cloud.state)
   const [err, setErr] = useState(null)
   const [creating, setCreating] = useState(false)
   const [names, setNames] = useState(loadNames)
   const [count, setCount] = useState(() => Math.min(MAX_TEAMS, Math.max(1, Number(localStorage.getItem(TEAMS_KEY + '-n')) || 1)))
   const saved = useMemo(() => hostSave.load(), [])
   const st = source === 'quiz' ? prepared?.status : 'ok'
-  const problems = (source === 'quiz' && prepared?.problems) || []
-  const quizOk = st === 'ok' && problems.length === 0
+  const problems = (source === 'quiz' && !syncing && prepared?.problems) || []
+  const quizOk = st === 'ok' && problems.length === 0 && !syncing
   const canResume = saved?.room && saved.source === source && saved.songCount === g.songCount && st === 'ok' && !room
   const teams = makeTeams(names.slice(0, count).map((name) => ({ name })))
   const create = async () => {
@@ -268,7 +308,8 @@ export function HostVeil({ ready, source, prepared, g, room, url, session, onCon
           </div>
         )}
         {st === 'loading' && <p className="p-note">Quiz laden…</p>}
-        {st === 'empty' && <p className="p-note">Er is nog geen voorbereide quiz in deze browser.</p>}
+        {source === 'quiz' && auth.status === 'in' && <CloudStatus cloud={cloud} />}
+        {st === 'empty' && !syncing && <p className="p-note">{auth.status !== 'in' ? 'Log in om je quiz te laden.' : cloud.state === 'error' ? 'Er staat nog geen quiz in deze browser.' : 'Er staat nog geen quiz klaar. Zet hem eenmalig klaar via de voorbereiding.'}</p>}
         {st === 'error' && <p className="p-note">Kan de quiz niet laden: {prepared.error}</p>}
         {problems.length > 0 && (
           <div className="veil-problems">
@@ -339,7 +380,7 @@ export function HostVeil({ ready, source, prepared, g, room, url, session, onCon
             Ingelogd als {auth.email} · uitloggen
           </button>
         )}
-        <a className="c-link" href={source === 'quiz' ? '#/voorbereiding' : '#/'}>
+        <a className="c-link" href={source === 'quiz' ? '#/voorbereiding' : '#/demo'}>
           {source === 'quiz' ? 'Naar de voorbereiding' : 'Naar de demo'}
         </a>
       </div>
