@@ -1,6 +1,6 @@
 // Panelen van het teamscherm (telefoon van één team) in de stijl van de jukebox.
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import { code } from './scene/JukeboxScene.js'
 import { audio } from '../demo/audio.js'
 import { fmtPoints, maxScore, allDone, doneTeams, openJudgements, placementOf, ranking, scores, settledSlot, songPoints, teamsOf, timelineBefore, verdictOf } from '../game/rules.js'
@@ -256,10 +256,25 @@ export function VerdictPanel({ g, song, userFile }) {
 }
 
 /**
- * Tijdlijn: de nieuwe plaat staat eerst los boven de tijdlijn; tik op een plek (of gebruik
- * ▲▼) en bevestig. Daarna is de keuze vergrendeld. Na het jaartal schuift de plaat naar de
- * juiste plek.
+ * Tijdlijn: de nieuwe plaat staat eerst los boven de tijdlijn. Sleep hem met de vinger naar zijn
+ * plek (bestaande platen schuiven opzij, automatisch scrollen bij de randen) of gebruik ▲▼; hij
+ * blijft verplaatsbaar tot 'Bevestig plaats'. Alleen de nieuwe plaat beweegt; de volgorde van de
+ * bekende platen ligt vast. Na het jaartal schuift de plaat naar de juiste plek.
  */
+const TL_GAP = 4
+const TL_PAD = 2
+const EDGE = 56 // px vanaf de rand van de lijst waar automatisch scrollen begint
+const MAX_SPEED = 16 // px per frame
+
+function TlText({ s }) {
+  return (
+    <span className="tl-text">
+      <b>{s.artist}</b>
+      <small>{s.title}</small>
+    </span>
+  )
+}
+
 export function TimelinePanel({ g, dispatch, song, draft, setDraft }) {
   const s = g.song
   const me = g.myTeam
@@ -278,72 +293,249 @@ export function TimelinePanel({ g, dispatch, song, draft, setDraft }) {
   }, [result])
   const slot = result && settled ? settledSlot(known, song, chosen) : chosen
   const waiting = doneTeams(g).length
+  const canMove = !locked && !result
+
+  // ───── Maten: elke rij wordt gemeten (lange namen mogen twee regels beslaan) ─────
+  const wrapRef = useRef(null)
+  const listRef = useRef(null)
+  const rowRefs = useRef(new Map())
+  const [heights, setHeights] = useState({})
+  const measure = useRef(() => {})
+  measure.current = () => {
+    const next = {}
+    rowRefs.current.forEach((el, key) => el && (next[key] = el.offsetHeight))
+    if (Object.keys(next).some((k) => next[k] !== heights[k])) setHeights((h) => ({ ...h, ...next }))
+  }
+  // Rijhoogtes volgen (lettertype later geladen, draaien van het scherm, lange namen)
+  const ro = useMemo(() => (window.ResizeObserver ? new ResizeObserver(() => measure.current()) : null), [])
+  useEffect(() => () => ro?.disconnect(), [ro])
+  useLayoutEffect(() => {
+    rowRefs.current.forEach((el) => el && ro?.observe(el))
+    measure.current()
+  })
+  const hOf = (key) => heights[key] ?? 44
+
+  // ───── Slepen ─────
+  const [drag, setDrag] = useState(null) // { from, grab, h, left, width, y, hover }
+  const dragRef = useRef(null) // actuele sleepstatus (vinger én automatisch scrollen werken hierop)
+  const pointer = useRef(null) // laatste vingerpositie (clientY)
+  const flip = useRef(null) // schermpositie van de losgelaten plaat (voor de landingsanimatie)
+
+  // Posities van de bekende platen zonder de nieuwe (voor het bepalen van de plek)
+  const base = useMemo(() => {
+    let y = TL_PAD
+    return known.map((k) => {
+      const top = y
+      y += hOf(k.id) + TL_GAP
+      return { top, mid: top + hOf(k.id) / 2 }
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [known, heights])
+
+  const newAt = drag ? drag.hover : slot
+  const newH = drag?.h ?? hOf('new')
+  const tops = []
+  let newTop = null
+  let total = TL_PAD
+  for (let i = 0; i <= known.length; i++) {
+    if (newAt === i) {
+      newTop = total
+      total += newH + TL_GAP
+    }
+    if (i < known.length) {
+      tops[i] = total
+      total += hOf(known[i].id) + TL_GAP
+    }
+  }
+  // Staat de plaat nog boven de tijdlijn, dan is zijn ruimte al gereserveerd: het paneel blijft
+  // tijdens het slepen even groot (anders verschuift de lijst onder de vinger).
+  if (slot == null && s > 0 && newAt == null) total += newH + TL_GAP
+
+  const hoverAt = (clientY, d) => {
+    const list = listRef.current
+    const r = list.getBoundingClientRect()
+    const center = clientY - d.grab + d.h / 2
+    if (d.from === 'tray' && center < r.top) return null // nog boven de tijdlijn
+    const y = center - r.top + list.scrollTop
+    let k = 0
+    base.forEach((b, i) => b.mid < y && (k = i + 1))
+    return k
+  }
+
+  const begin = (e, from) => {
+    if (!canMove || e.button > 0 || e.target.closest('button')) return
+    const el = e.currentTarget
+    const rect = el.getBoundingClientRect()
+    const wrap = wrapRef.current.getBoundingClientRect()
+    const start = { x: e.clientX, y: e.clientY }
+    const id = e.pointerId
+    try {
+      el.setPointerCapture(id) // vinger blijft bij de plaat, ook buiten de rij
+    } catch {
+      /* niet ondersteund: de gebeurtenissen komen dan via het element zelf */
+    }
+    const d0 = { from, grab: e.clientY - rect.top, h: rect.height, left: rect.left - wrap.left, width: rect.width, wrapTop: wrap.top, y: e.clientY, hover: from === 'tray' ? null : slot, live: false }
+    dragRef.current = d0
+    const move = (ev) => {
+      if (ev.pointerId !== id) return
+      pointer.current = ev.clientY
+      let d = dragRef.current
+      if (!d.live) {
+        if (Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 4) return
+        d = { ...d, live: true }
+      }
+      const hover = hoverAt(ev.clientY, d)
+      if (hover !== d.hover && hover != null) audio.play('tick')
+      dragRef.current = { ...d, y: ev.clientY, hover }
+      setDrag(dragRef.current)
+    }
+    const end = (ev) => {
+      if (ev.pointerId !== id) return
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerup', end)
+      el.removeEventListener('pointercancel', end)
+      pointer.current = null
+      const d = dragRef.current
+      dragRef.current = null
+      if (!d.live) return setDrag(null)
+      flip.current = { top: d.y - d.grab }
+      setDrag(null)
+      if (d.hover != null) setDraft(d.hover)
+    }
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerup', end)
+    el.addEventListener('pointercancel', end)
+  }
+
+  // Automatisch scrollen zolang de vinger bij de boven- of onderrand van de lijst is
+  const live = !!drag?.live
+  useEffect(() => {
+    if (!live) return
+    let raf
+    const step = () => {
+      const list = listRef.current
+      const y = pointer.current
+      const d = dragRef.current
+      if (list && y != null && d) {
+        const r = list.getBoundingClientRect()
+        let v = 0
+        if (y < r.top + EDGE) v = -MAX_SPEED * Math.min(1, (r.top + EDGE - y) / EDGE)
+        else if (y > r.bottom - EDGE) v = MAX_SPEED * Math.min(1, (y - (r.bottom - EDGE)) / EDGE)
+        if (v && !(d.from === 'tray' && y < r.top)) {
+          const before = list.scrollTop
+          list.scrollTop = before + v
+          if (list.scrollTop !== before) {
+            const hover = hoverAt(y, d)
+            if (hover !== d.hover) {
+              if (hover != null) audio.play('tick')
+              dragRef.current = { ...d, hover }
+              setDrag(dragRef.current)
+            }
+          }
+        }
+      }
+      raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live])
+
+  // Landen: van de losgelaten plek vloeiend naar de gekozen plek (FLIP)
+  useLayoutEffect(() => {
+    const f = flip.current
+    if (!f || drag) return
+    flip.current = null
+    const el = rowRefs.current.get('new')
+    if (!el || newTop == null) return
+    const dy = f.top - el.getBoundingClientRect().top
+    el.style.transition = 'none'
+    el.style.transform = `translateY(${newTop + dy}px)`
+    void el.offsetHeight
+    el.style.transition = ''
+    el.style.transform = `translateY(${newTop}px)`
+  })
+
+  // Na ▲▼ de nieuwe plaat in beeld houden (na slepen staat hij al in beeld)
+  const byArrow = useRef(false)
+  useEffect(() => {
+    const list = listRef.current
+    if (!byArrow.current || !list || newTop == null || drag) return
+    byArrow.current = false
+    const h = hOf('new')
+    if (newTop < list.scrollTop) list.scrollTo({ top: newTop - 8, behavior: 'smooth' })
+    else if (newTop + h > list.scrollTop + list.clientHeight) list.scrollTo({ top: newTop + h - list.clientHeight + 8, behavior: 'smooth' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slot])
+
   const pick = (i) => {
-    if (locked || result) return
+    if (!canMove) return
+    byArrow.current = true
     audio.play('tick')
     setDraft(Math.max(0, Math.min(known.length, i)))
   }
-  const rows = []
-  for (let i = 0; i <= known.length; i++) {
-    if (slot === i) rows.push({ kind: 'new' })
-    else if (!locked && !result) rows.push({ kind: 'gap', i })
-    if (i < known.length) rows.push({ kind: 'song', s: known[i] })
-  }
-  const newRow = (floating) => (
-    <motion.div layout layoutId="newrec" key="new" className={`tl-row new ${floating ? 'floating' : ''} ${result ? (p?.ok ? 'ok' : 'bad') : ''} ${locked && !result ? 'locked' : ''}`} transition={{ type: 'spring', stiffness: 260, damping: 28 }}>
+
+  const newBody = (
+    <>
       <span className="tl-year">{result ? <motion.b initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>{song.year}</motion.b> : '····'}</span>
       <span className="mini-vinyl" style={{ '--label': '#4a3010' }} />
-      <span className="tl-text">
-        <b>{song.artist}</b>
-        <small>{song.title}</small>
-      </span>
-      {!locked && !result && slot != null && (
+      <TlText s={song} />
+      {canMove && (
         <span className="tl-arrows">
-          <button type="button" onClick={() => pick(slot - 1)} disabled={slot === 0} aria-label="Eerder">
+          <button type="button" onClick={() => pick(slot - 1)} disabled={slot == null || slot === 0} aria-label={slot == null ? 'In de tijdlijn zetten' : 'Eerder'}>
             ▲
           </button>
-          <button type="button" onClick={() => pick(slot + 1)} disabled={slot === known.length} aria-label="Later">
+          <button type="button" onClick={() => pick(slot == null ? 0 : slot + 1)} disabled={slot === known.length} aria-label={slot == null ? 'In de tijdlijn zetten' : 'Later'}>
             ▼
           </button>
         </span>
       )}
+      {canMove && <span className="tl-grip" aria-hidden="true" />}
       {locked && !result && <span className="lock">🔒</span>}
       {result && (
         <motion.span className="seal" initial={{ scale: 2.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 14, delay: 0.8 }}>
           {p?.ok ? '+1' : '0'}
         </motion.span>
       )}
-    </motion.div>
+    </>
   )
+  const newCls = `tl-row new ${result ? (p?.ok ? 'ok' : 'bad') : ''} ${locked && !result ? 'locked' : ''} ${canMove ? 'movable' : ''}`
+  const inTray = slot == null
+
   return (
     <Plate className="tall">
       <div className="p-head">
         <span className="c-eyebrow">{s === 0 ? 'Je tijdlijn begint' : 'Jouw tijdlijn'}</span>
         <span className="p-hint">ouder ↑ · nieuwer ↓</span>
       </div>
-      <LayoutGroup>
-        {slot == null && newRow(true)}
-        <div className="tl">
-          {rows.map((r) =>
-            r.kind === 'new' ? (
-              newRow(false)
-            ) : r.kind === 'gap' ? (
-              <button key={`gap${r.i}`} type="button" className="tl-gap" onClick={() => pick(r.i)} aria-label="Hier plaatsen">
-                <i />
-              </button>
-            ) : (
-              <motion.div layout key={r.s.id} className="tl-row">
-                <span className="tl-year">{r.s.year}</span>
-                <span className="mini-vinyl" style={{ '--label': r.s.color }} />
-                <span className="tl-text">
-                  <b>{r.s.artist}</b>
-                  <small>{r.s.title}</small>
-                </span>
-              </motion.div>
-            ),
-          )}
+      <div className="tl-wrap" ref={wrapRef}>
+        {inTray && (
+          <div ref={(el) => rowRefs.current.set('new', el)} className={`${newCls} floating ${drag?.live ? 'ghosted' : ''}`} onPointerDown={(e) => begin(e, 'tray')}>
+            {newBody}
+          </div>
+        )}
+        <div className={`tl ${drag?.live ? 'dragging' : ''}`} ref={listRef}>
+          <div className="tl-layer" style={{ height: total }}>
+            {known.map((k, i) => (
+              <div key={k.id} ref={(el) => rowRefs.current.set(k.id, el)} className="tl-row" style={{ transform: `translateY(${tops[i]}px)` }}>
+                <span className="tl-year">{k.year}</span>
+                <span className="mini-vinyl" style={{ '--label': k.color }} />
+                <TlText s={k} />
+              </div>
+            ))}
+            {!inTray && (
+              <div key="new" ref={(el) => rowRefs.current.set('new', el)} className={`${newCls} ${drag?.live ? 'ghosted' : ''}`} style={{ transform: `translateY(${newTop ?? 0}px)` }} onPointerDown={(e) => begin(e, 'list')}>
+                {newBody}
+              </div>
+            )}
+          </div>
         </div>
-      </LayoutGroup>
+        {drag?.live && (
+          <div className={`${newCls} lifted`} style={{ top: drag.y - drag.grab - drag.wrapTop, left: drag.left, width: drag.width }}>
+            {newBody}
+          </div>
+        )}
+      </div>
       {s === 0 ? (
         <p className="p-note small">Eerste plaat: automatisch geplaatst · iedereen +1</p>
       ) : result ? (
@@ -355,7 +547,7 @@ export function TimelinePanel({ g, dispatch, song, draft, setDraft }) {
       ) : (
         <button className="brass wide" disabled={draft == null} onClick={() => dispatch({ type: 'place', song: s, team: me, slot: draft, lock: true })}>
           <i className="jewel" />
-          {draft == null ? 'Tik waar de plaat hoort' : 'Bevestig plaats'}
+          {draft == null ? 'Sleep de plaat naar zijn plek' : 'Bevestig plaats'}
         </button>
       )}
     </Plate>

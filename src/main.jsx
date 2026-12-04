@@ -8,7 +8,7 @@ import './audiotest.css'
 
 // Eenvoudige hash-routing:
 //   #/            → demo: volledig spel op de realistische 3D-jukebox (three.js)
-//   #/spel        → de voorbereide quiz spelen (muziek uit de lokale opslag)
+//   #/spel        → (oud adres) gaat naar #/organisatie
 //   #/voorbereiding → voorbereidingsmodule voor de organisatie
 //   #/organisatie → multiplayer: deze computer is de organisatie (voorbereide quiz)
 //   #/organisatie/demo → idem met de demonummers (zonder eigen muziek)
@@ -20,7 +20,11 @@ function getRoute() {
   if (h.startsWith('#/audiotest')) return 'audiotest'
   if (h.startsWith('#/v1')) return 'v1'
   if (h.startsWith('#/voorbereiding')) return 'prep'
-  if (h.startsWith('#/spel')) return 'spel'
+  // De voorbereide quiz speel je altijd online (echte teams), nooit meer met gesimuleerde teams
+  if (h.startsWith('#/spel')) {
+    history.replaceState(null, '', '#/organisatie')
+    return 'org'
+  }
   if (h.startsWith('#/organisatie/demo')) return 'org-demo'
   if (h.startsWith('#/organisatie')) return 'org'
   if (h.startsWith('#/team')) return 'team'

@@ -213,6 +213,12 @@ export function HostVeil({ ready, source, prepared, g, room, url, session, onCon
       <div className="c-veil-inner">
         <div className="c-script">Jukebox</div>
         <div className="c-sub">Organisatie · {source === 'quiz' ? (st === 'ok' ? `${prepared.name ?? 'Muziekquiz'} · ${prepared.count} nummers` : 'voorbereide quiz') : 'demonummers'}</div>
+        {st === 'ok' && source === 'quiz' && (
+          <div className={`ready-chip ${quizOk ? 'ok' : 'warn'}`}>
+            <i />
+            {prepared.ready}/{prepared.count} nummers gereed
+          </div>
+        )}
         {st === 'loading' && <p className="p-note">Quiz laden…</p>}
         {st === 'empty' && <p className="p-note">Er is nog geen voorbereide quiz in deze browser.</p>}
         {st === 'error' && <p className="p-note">Kan de quiz niet laden: {prepared.error}</p>}

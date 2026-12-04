@@ -1407,6 +1407,20 @@ export class JukeboxScene {
     } else p.done = true
   }
 
+  /**
+   * Tekenen aan/uit. Uit = geen frames (accu, warmte, audio op een telefoon van de organisatie);
+   * de mechaniek (GSAP-tijdlijnen) loopt gewoon door, dus het spelverloop wacht nergens op.
+   */
+  setRendering(on) {
+    if (this.renderingOn === on) return
+    this.renderingOn = on
+    this.renderer.domElement.style.visibility = on ? '' : 'hidden'
+    if (on) {
+      this.clock.getDelta() // geen grote sprong na de pauze
+      this.renderer.setAnimationLoop(() => this.tick())
+    } else this.renderer.setAnimationLoop(null)
+  }
+
   resize() {
     const w = this.container.clientWidth
     const h = this.container.clientHeight

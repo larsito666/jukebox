@@ -314,7 +314,7 @@ export default function PrepApp() {
           <FileButton className="pbtn" accept=".jbq" onFiles={(l) => l[0] && importBackup(l[0])}>
             ⤒ Back-up terugzetten
           </FileButton>
-          <a className={`pbtn play ${problems.length ? 'warn' : ''}`} href="#/spel">
+          <a className={`pbtn play ${problems.length ? 'warn' : ''}`} href="#/organisatie">
             ▶ Speel deze quiz
           </a>
         </div>

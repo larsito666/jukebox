@@ -140,37 +140,13 @@
   color: #ff9aa8;
 }
 
-/* Tijdlijn: plekken om op te tikken en de losse nieuwe plaat */
+/* Tijdlijn: de nieuwe plaat versleepbaar (alleen die), bestaande platen schuiven opzij */
 .game .plate.tall {
   top: auto;
   max-height: calc(64% - env(safe-area-inset-bottom));
 }
 .game .tl {
   gap: 0;
-}
-.tl-gap {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 16px;
-  margin: 1px 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-.tl-gap i {
-  position: absolute;
-  left: 4px;
-  right: 8px;
-  top: 7px;
-  height: 2px;
-  border-radius: 1px;
-  background: repeating-linear-gradient(90deg, rgba(230, 194, 122, 0.45) 0 6px, transparent 6px 11px);
-}
-.tl-gap:hover i,
-.tl-gap:active i {
-  background: var(--gold);
-  box-shadow: 0 0 10px var(--gold);
 }
 .tl-row.new {
   margin: 2px 0;
@@ -848,4 +824,137 @@ button.c-link {
   padding: 0;
   cursor: pointer;
   font-family: inherit;
+}
+
+/* Tijdlijn met slepen: rijen staan op gemeten posities (translateY) en schuiven vloeiend */
+.tl-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.game .tl {
+  display: block;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.game .tl::before {
+  display: none;
+}
+.tl-layer {
+  position: relative;
+}
+.tl-layer::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, var(--gold), transparent);
+}
+.tl-layer > .tl-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  transition: transform 0.32s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+.tl.dragging .tl-layer > .tl-row {
+  transition-duration: 0.22s;
+}
+.tl-row.new.movable {
+  touch-action: none;
+  cursor: grab;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.tl-row.ghosted {
+  visibility: hidden;
+}
+.tl-row.lifted {
+  position: absolute;
+  z-index: 10;
+  pointer-events: none;
+  cursor: grabbing;
+  transform: scale(1.03);
+  background: linear-gradient(90deg, rgba(58, 40, 14, 0.97), rgba(30, 20, 8, 0.97));
+  box-shadow: inset 0 0 0 1px var(--gold-hi), 0 16px 32px rgba(0, 0, 0, 0.65), 0 0 26px rgba(230, 194, 122, 0.35);
+}
+.tl-row.lifted::before {
+  display: none;
+}
+.tl-grip {
+  flex: none;
+  width: 14px;
+  height: 11px;
+  opacity: 0.7;
+  background: linear-gradient(var(--gold) 0 0) top / 100% 2px no-repeat, linear-gradient(var(--gold) 0 0) center / 100% 2px no-repeat, linear-gradient(var(--gold) 0 0) bottom / 100% 2px no-repeat;
+}
+/* Lange namen: maximaal twee regels, afbreken waar nodig */
+.game .tl-row {
+  height: auto;
+}
+.game .tl-text {
+  padding: 5px 0;
+}
+.game .tl-text b,
+.game .tl-text small {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.game .tl-text b {
+  letter-spacing: 0.1em;
+  line-height: 1.25;
+}
+.tl-layer > .tl-row.new {
+  margin: 0;
+}
+.tl-wrap,
+.game .tl-wrap .tl {
+  flex: 1 1 auto;
+}
+
+/* Organisatie: is de voorbereide quiz in deze browser speelklaar? */
+.ready-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 6px auto 2px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font: 600 11px/1 'Josefin Sans', sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.ready-chip i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.ready-chip.ok {
+  color: #c9f5d2;
+  background: rgba(40, 140, 70, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(90, 210, 120, 0.55);
+}
+.ready-chip.ok i {
+  background: #4fdc7a;
+  box-shadow: 0 0 8px #4fdc7a;
+}
+.ready-chip.warn {
+  color: #ffe2a8;
+  background: rgba(160, 110, 20, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(230, 180, 80, 0.55);
+}
+.ready-chip.warn i {
+  background: #f0b84a;
+}
+
+/* Organisatie op een telefoon: geen 3D (scène tekent niet), rustige achtergrond */
+.game.compact-org {
+  background: radial-gradient(120% 70% at 50% 0%, #2a1a0c 0%, #140c06 55%, #090604 100%);
 }

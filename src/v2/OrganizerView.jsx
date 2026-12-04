@@ -188,7 +188,7 @@ export default function OrganizerView({ g, dispatch, songs, song, advance, repla
               </div>
             )
           })}
-          <p className="p-note small">Gestippeld = automatische suggestie, alleen een hulpmiddel: pas als jij ✓, ½ of ✕ kiest telt het antwoord. ½ = half goed (bijv. één van twee artiesten): een half punt. Teams zien de beoordeling pas in fase 2.</p>
+          <p className="p-note small">Gestippeld = suggestie. Alleen jouw ✓ ½ ✕ telt · teams zien het pas in fase 2.</p>
         </div>
       )}
     </div>

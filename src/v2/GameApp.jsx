@@ -23,8 +23,8 @@ import { audio } from '../demo/audio.js'
 import { allDone, allJudged, doneTeams, initialGame, reducer, simulatedPlacement, songsOf, teamsOf, timelineBefore, wrongSlot } from '../game/rules.js'
 import { closeSession, createSession, hostSave, useHostSession, useTeamSession } from '../net/session.js'
 import { HostVeil, JoinVeil, NetBadge, smallCover } from './SessionPanels.jsx'
-import { db, getCover, getFile, loadQuiz } from '../prep/db.js'
-import { quizProblems, toGameSongs } from '../prep/quiz.js'
+import { db, getCover, getFile, loadQuiz, requestPersistence } from '../prep/db.js'
+import { quizProblems, songStatus, toGameSongs } from '../prep/quiz.js'
 import { correctSlot } from '../demo/data.js'
 import { AnswerPanel, Banner, Caption, FinaleOverlay, LobbyPanel, OrgCue, StandingsPanel, TimelinePanel, TransitionOverlay, VerdictPanel, WaitingPanel } from './panels.jsx'
 import OrganizerView from './OrganizerView.jsx'
@@ -104,6 +104,41 @@ export default function GameApp({ source = 'demo', mode = 'solo', room: teamRoom
 
   useEffect(() => () => audio.stopMusic(0.1), [])
 
+  // ───── Organisatie op een telefoon: compact scherm zonder 3D (accu, warmte, betrouwbare audio) ─────
+  const compact = useNarrow(host)
+  useEffect(() => sceneRef.current?.setRendering(!compact), [compact, ready])
+
+  // ───── Organisatie: scherm aan houden en geluid na een onderbreking hervatten ─────
+  useEffect(() => {
+    if (!host || !startedLocal) return
+    let lock = null
+    let alive = true
+    const keepAwake = async () => {
+      if (!alive || document.visibilityState !== 'visible' || lock) return
+      try {
+        lock = await navigator.wakeLock?.request('screen')
+        lock?.addEventListener('release', () => (lock = null))
+      } catch {
+        /* niet ondersteund of geweigerd: scherm volgt de instelling van het toestel */
+      }
+    }
+    // iOS pauzeert het geluid bij bijv. een melding of vergrendelen; de eerstvolgende tik hervat het
+    const wake = () => audio.ctx && audio.ctx.state !== 'running' && audio.ctx.resume().catch(() => {})
+    const onVisible = () => {
+      keepAwake()
+      wake()
+    }
+    keepAwake()
+    document.addEventListener('visibilitychange', onVisible)
+    document.addEventListener('pointerdown', wake, true)
+    return () => {
+      alive = false
+      lock?.release().catch(() => {})
+      document.removeEventListener('visibilitychange', onVisible)
+      document.removeEventListener('pointerdown', wake, true)
+    }
+  }, [host, startedLocal])
+
   // ───── Voorbereide quiz laden (instellingen en hoezen; muziek pas per nummer) ─────
   useEffect(() => {
     if (source !== 'quiz') return
@@ -123,7 +158,10 @@ export default function GameApp({ source = 'demo', mode = 'solo', room: teamRoom
       }
       hostDispatch({ type: 'reset', songs: list })
       if (host) setCovers(small)
-      setPrepared({ status: 'ok', name: quiz.name, problems: quizProblems(quiz, present), count: list.length })
+      // opslag permanent houden (ook op de iPhone van de organisatie)
+      if (host) requestPersistence()
+      const ready = quiz.songs.filter((x) => songStatus(x, present) === 'ready').length
+      setPrepared({ status: 'ok', name: quiz.name, problems: quizProblems(quiz, present), count: list.length, ready })
     })().catch((e) => setPrepared({ status: 'error', error: e.message }))
     return () => urls.forEach((u) => URL.revokeObjectURL(u))
   }, [source])
@@ -468,7 +506,7 @@ export default function GameApp({ source = 'demo', mode = 'solo', room: teamRoom
   }, [host, room, source, hg, session.snapshot])
 
   return (
-    <div className={`concept game phase-${phase} step-${step} ${organizer ? 'is-org' : ''}`}>
+    <div className={`concept game phase-${phase} step-${step} ${organizer ? 'is-org' : ''} ${compact ? 'compact-org' : ''}`}>
       <div ref={hostRef} className="stage3d" />
       <div className="vignette" />
 
@@ -665,4 +703,19 @@ function StartVeil({ ready, onStart, userFile, setUserFile }) {
 function useShareUrl(room) {
   if (!room) return null
   return { href: `${location.origin}${location.pathname}#/team/${room}` }
+}
+
+/** Smal scherm (telefoon) voor de organisatie? */
+function useNarrow(active) {
+  const query = '(max-width: 760px)'
+  const [narrow, setNarrow] = useState(() => active && window.matchMedia(query).matches)
+  useEffect(() => {
+    if (!active) return setNarrow(false)
+    const mq = window.matchMedia(query)
+    const on = () => setNarrow(mq.matches)
+    on()
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [active])
+  return narrow
 }
