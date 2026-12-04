@@ -13,12 +13,12 @@ const STATUS = {
   'opening.dark': 'Opening',
   'opening.boot': 'Opening',
   'opening.banner': 'Opening',
-  'intro.select': 'Jukebox kiest de plaat',
+  'intro.select': 'Fase 1',
   'intro.answer': 'Fragment speelt · teams antwoorden',
   'intro.done': 'Alle antwoorden binnen',
   'transition.build': 'Overgang naar fase 2',
   'transition.ready': 'Klaar voor fase 2',
-  'reveal.select': 'Jukebox kiest de plaat',
+  'reveal.select': 'Fase 2',
   'reveal.reveal': 'Onthulling op het label',
   'reveal.verdict': 'Teams zien hun resultaten',
   'reveal.place': 'Teams plaatsen op de tijdlijn',
@@ -31,8 +31,8 @@ function nextLabel(g) {
   const { phase, step, song } = g
   const last = song === g.songCount - 1
   if (phase === 'lobby') return 'Start de show'
-  if (phase === 'opening') return 'Opening overslaan'
-  if (phase === 'intro') return step === 'select' ? 'Animatie overslaan' : step === 'answer' ? 'Antwoorden sluiten' : last ? 'Naar fase 2' : 'Volgend nummer'
+  if (phase === 'opening') return 'Overslaan'
+  if (phase === 'intro') return step === 'select' ? 'Overslaan' : step === 'answer' ? 'Antwoorden sluiten' : last ? 'Naar fase 2' : 'Volgend nummer'
   if (phase === 'transition') return step === 'build' ? 'Overslaan' : 'Start fase 2'
   if (phase === 'reveal') {
     if (step === 'place') return 'Tijdlijn sluiten'
@@ -85,12 +85,11 @@ export default function OrganizerView({ g, dispatch, songs, song, advance, repla
         </div>
         {(waitsForJudging || g.notice?.kind === 'judge') && openTotal > 0 && (
           <div className="go-warn">
-            Fase 2 kan pas beginnen als alle antwoorden beoordeeld zijn. Nog <b>{openTotal}</b> open bij{' '}
-            {open.map((o) => code(o.song)).join(', ')}.
+            Nog <b>{openTotal}</b> te beoordelen: {open.map((o) => code(o.song)).join(', ')}
           </div>
         )}
         {g.phase !== 'lobby' && g.phase !== 'opening' && openTotal === 0 && (g.phase === 'intro' || g.phase === 'transition') && (
-          <div className="go-okmsg">Alle antwoorden tot nu toe zijn beoordeeld ✓</div>
+          <div className="go-okmsg">Alles beoordeeld ✓</div>
         )}
         <div className="go-lamps">
           {TEAMS.map((team) => (
@@ -129,9 +128,11 @@ export default function OrganizerView({ g, dispatch, songs, song, advance, repla
               )
             })}
           </div>
-          <div className="go-correct">
-            {songs[t].artist} · <i>{songs[t].title}</i>
-          </div>
+          {!(inGame && t === g.song) && (
+            <div className="go-correct">
+              {songs[t].artist} · <i>{songs[t].title}</i>
+            </div>
+          )}
           {TEAMS.map((team) => {
             const a = g.answers[t][team.id]
             const pending = !a.submitted
@@ -188,7 +189,7 @@ export default function OrganizerView({ g, dispatch, songs, song, advance, repla
               </div>
             )
           })}
-          <p className="p-note small">Gestippeld = suggestie. Alleen jouw ✓ ½ ✕ telt · teams zien het pas in fase 2.</p>
+          <p className="p-note small">Gestippeld = suggestie · alleen jouw oordeel telt</p>
         </div>
       )}
     </div>

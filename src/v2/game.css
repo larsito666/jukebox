@@ -684,13 +684,16 @@
   color: var(--gold-hi, #f7e3b5);
 }
 .sess-invite {
-  display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
-  gap: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 14px;
   align-items: center;
 }
-.sess-card.compact .sess-invite {
-  grid-template-columns: 110px minmax(0, 1fr);
+.sess-invite .qr-btn {
+  flex: 0 0 150px;
+}
+.sess-card.compact .sess-invite .qr-btn {
+  flex-basis: 120px;
 }
 .qr {
   background: #fff;
@@ -709,11 +712,53 @@
   gap: 6px;
   min-width: 0;
 }
-.sess-link small {
-  font-size: 11px;
-  color: var(--ink-dim);
+.sess-share {
+  flex: 1 1 170px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
-.sess-link a {
+.sess-share .brass.tiny {
+  align-self: stretch;
+  min-height: 40px;
+  padding: 8px 12px;
+  font-size: 11px !important;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+}
+.sess-share .brass.wa {
+  background: linear-gradient(180deg, #5fe08a, #25d366 55%, #128c4a);
+  color: #062b14 !important;
+  text-shadow: none;
+}
+.qr-btn {
+  all: unset;
+  cursor: zoom-in;
+  display: block;
+}
+.qr-full {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: rgba(5, 2, 3, 0.94);
+  cursor: zoom-out;
+}
+.qr-full .qr {
+  width: min(86vw, 78vh, 520px);
+  padding: 10px;
+}
+.qr-full small {
+  font-size: 12px;
+  color: rgba(255, 240, 220, 0.55);
+}
+.sess-url {
+  flex: 1 1 100%;
   font: 400 13px/1.35 'Special Elite', monospace;
   color: var(--gold-hi, #f7e3b5);
   word-break: break-all;

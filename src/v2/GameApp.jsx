@@ -517,11 +517,11 @@ export default function GameApp({ source = 'demo', mode = 'solo', room: teamRoom
         <AnimatePresence mode="wait">
           {phase === 'lobby' && <LobbyPanel key="lobby" {...ctx} />}
           {phase === 'opening' && step === 'banner' && <Banner key="ban" eyebrow="Fase 1" title="Introquiz" sub={`${g.songCount} nummers · artiest & titel`} />}
-          {phase === 'intro' && step === 'select' && <Caption key={`sel${g.song}`} eyebrow={`Fase 1 · Nummer ${g.song + 1}`} text={`De jukebox kiest plaat ${code(g.song)}`} />}
+          {phase === 'intro' && step === 'select' && <Caption key={`sel${g.song}`} eyebrow={`Fase 1 · Nummer ${g.song + 1}`} text="" />}
           {phase === 'intro' && step !== 'select' && !g.answers[g.song][g.myTeam].submitted && <AnswerPanel key={`ans${g.song}`} {...ctx} />}
           {phase === 'intro' && step !== 'select' && g.answers[g.song][g.myTeam].submitted && <WaitingPanel key={`wait${g.song}`} {...ctx} />}
           {phase === 'transition' && <TransitionOverlay key="tr" {...ctx} />}
-          {phase === 'reveal' && step === 'select' && <Caption key={`rsel${g.song}`} eyebrow={`Fase 2 · Nummer ${g.song + 1}`} text="Welke plaat was dit ook alweer?" />}
+          {phase === 'reveal' && step === 'select' && <Caption key={`rsel${g.song}`} eyebrow={`Fase 2 · Nummer ${g.song + 1}`} text="" />}
           {phase === 'reveal' && step === 'reveal' && <Caption key={`rrev${g.song}`} eyebrow={`Fase 2 · Onthulling ${code(g.song)}`} text="" />}
           {phase === 'reveal' && step === 'verdict' && <VerdictPanel key={`ver${g.song}`} {...ctx} />}
           {phase === 'reveal' && (step === 'place' || step === 'result') && <TimelinePanel key={`tl${g.song}-${g.nonce}`} {...ctx} />}

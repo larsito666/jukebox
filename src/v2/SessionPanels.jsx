@@ -1,6 +1,7 @@
 // Schermen voor de online multiplayer: inloggen en sessie aanmaken (organisatie), deelnemen
 // (telefoon) en de verbindingsstatus. Zelfde stijl als de rest van het spel (plaatjes, messing knoppen).
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import qrcode from 'qrcode-generator'
 import { MAX_TEAMS, makeTeams } from '../game/rules.js'
 import { hostSave, newRoomCode, useOrganizerAuth } from '../net/session.js'
@@ -77,24 +78,71 @@ function TeamConfig({ count, names, onChange, locked }) {
   )
 }
 
-/** Uitnodiging: QR-code, link en per team of er een telefoon verbonden is. */
+const inviteText = (href) => `🎵 Jukebox Muziekquiz\nKlik op onderstaande link, kies je team en speel mee!\n${href}`
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    // Oudere browsers / geen toestemming: via een tijdelijk tekstveld
+    const t = document.createElement('textarea')
+    t.value = text
+    t.setAttribute('readonly', '')
+    t.style.cssText = 'position:fixed;top:0;left:0;opacity:0'
+    document.body.appendChild(t)
+    t.select()
+    t.setSelectionRange(0, text.length)
+    const ok = document.execCommand('copy')
+    t.remove()
+    return ok
+  }
+}
+
+/** Uitnodiging: WhatsApp, link kopiëren, QR-code en per team of er een telefoon verbonden is. */
 export function SessionCard({ room, url, teams, online, status, compact = false }) {
+  const [copied, setCopied] = useState(null)
+  const [big, setBig] = useState(false)
+  useEffect(() => {
+    if (copied == null) return
+    const t = setTimeout(() => setCopied(null), 2200)
+    return () => clearTimeout(t)
+  }, [copied])
+  const href = url?.href
   return (
     <div className={`sess-card ${compact ? 'compact' : ''}`}>
       <div className="p-head">
         <span className="c-eyebrow">Deelnemen</span>
         <span className="sess-code">{room}</span>
       </div>
-      {url?.href && (
+      {href && (
         <div className="sess-invite">
-          <QR text={url.href} />
-          <div className="sess-link">
-            <small>Scan met de camera van de telefoon, of open:</small>
-            <a href={url.href} target="_blank" rel="noreferrer">
-              {url.href}
+          <button type="button" className="qr-btn" onClick={() => setBig(true)} aria-label="QR-code groot tonen">
+            <QR text={href} />
+          </button>
+          <div className="sess-share">
+            <a className="brass tiny wa" href={`https://wa.me/?text=${encodeURIComponent(inviteText(href))}`} target="_blank" rel="noreferrer">
+              Delen via WhatsApp
             </a>
+            <button type="button" className="brass ghost tiny" onClick={async () => setCopied(await copyText(href))}>
+              {copied === true ? 'Gekopieerd ✓' : copied === false ? 'Kopiëren lukt niet' : 'Kopieer uitnodigingslink'}
+            </button>
+            <button type="button" className="brass ghost tiny" onClick={() => setBig(true)}>
+              QR-code
+            </button>
           </div>
+          <a className="sess-url" href={href} target="_blank" rel="noreferrer">
+            {href}
+          </a>
         </div>
+      )}
+      {big && href && createPortal(
+        <div className="qr-full" onClick={() => setBig(false)} role="dialog" aria-label="QR-code">
+          <QR text={href} />
+          <span className="sess-code">{room}</span>
+          <small>Tik om te sluiten</small>
+        </div>,
+        document.body,
       )}
       {status && status !== 'open' && (
         <div className="go-warn">
@@ -283,7 +331,7 @@ export function HostVeil({ ready, source, prepared, g, room, url, session, onCon
             )}
           </div>
           {err && <div className="go-warn">{err}</div>}
-          {room && (session.online?.length ?? 0) < g.teams.length && <p className="p-note small">Je kunt ook starten terwijl nog niet alle teams verbonden zijn; ze kunnen in de wachtkamer nog aansluiten.</p>}
+          {room && (session.online?.length ?? 0) < g.teams.length && <p className="p-note small">Ontbrekende teams kunnen in de wachtkamer nog aansluiten.</p>}
         </div>
         )}
         {auth.status === 'in' && (

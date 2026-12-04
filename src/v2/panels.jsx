@@ -98,7 +98,7 @@ export function LobbyPanel({ g }) {
         </span>
       </div>
       <GemRow teams={teams} lit={lit} />
-      <p className="p-note">{all ? 'Iedereen is binnen · de organisatie start de show' : 'Wachten op de andere teams…'}</p>
+      <p className="p-note">{all ? 'Iedereen is binnen' : 'Wachten op de andere teams…'}</p>
     </Plate>
   )
 }
@@ -206,11 +206,11 @@ export function TransitionOverlay({ g }) {
               </motion.p>
             ))}
         </AnimatePresence>
-        {ready && <Banner eyebrow="Fase 2" title="Onthulling" sub={`Dezelfde ${g.songCount} nummers · artiest, titel en tijdlijn`} />}
+        {ready && <Banner eyebrow="Fase 2" title="Onthulling" />}
       </div>
       <Plate className="slim">
         <GemRow teams={teamsOf(g)} lit={ready ? teamsOf(g).map((t) => t.id) : []} extra={() => <b className="q">?</b>} />
-        <p className="p-note">{ready ? 'Klaar voor de onthulling · de organisatie start fase 2' : `${g.songCount} van ${g.songCount} nummers gespeeld`}</p>
+        <p className="p-note">{ready ? 'Wachten op de organisatie…' : `${g.songCount} van ${g.songCount} nummers gespeeld`}</p>
       </Plate>
     </motion.div>
   )
@@ -232,7 +232,7 @@ export function VerdictPanel({ g, song, userFile }) {
         </div>
       </div>
       <div className="verdicts">
-        <div className="v-head">Jouw antwoord uit fase 1</div>
+        <div className="v-head">Jouw antwoord</div>
         {rows.map((r, i) => (
           <motion.div
             key={r.f}
@@ -250,7 +250,6 @@ export function VerdictPanel({ g, song, userFile }) {
           </motion.div>
         ))}
       </div>
-      <p className="p-note small">{g.song === 0 ? 'De eerste plaat komt automatisch op je tijdlijn' : 'Zo meteen: plaats de plaat op je tijdlijn'}</p>
     </Plate>
   )
 }
@@ -537,9 +536,9 @@ export function TimelinePanel({ g, dispatch, song, draft, setDraft }) {
         )}
       </div>
       {s === 0 ? (
-        <p className="p-note small">Eerste plaat: automatisch geplaatst · iedereen +1</p>
+        <p className="p-note small">Eerste plaat · iedereen +1</p>
       ) : result ? (
-        <p className={`p-note result ${p?.ok ? 'ok' : 'bad'}`}>{p?.ok ? 'Precies goed! +1' : settled ? 'Net mis · de plaat staat nu op de juiste plek' : 'Helaas, niet goed'}</p>
+        <p className={`p-note result ${p?.ok ? 'ok' : 'bad'}`}>{p?.ok ? 'Precies goed! +1' : settled ? 'Net mis' : 'Helaas, niet goed'}</p>
       ) : locked ? (
         <p className="p-note small">
           Keuze vergrendeld · {waiting} / {teamsOf(g).length} {teamsOf(g).length === 1 ? 'team' : 'teams'} klaar
