@@ -564,6 +564,12 @@ export function StandingsPanel({ g }) {
 }
 
 // ───────────────────────── Finale ─────────────────────────
+/** Moment (ms na de start van de finale) waarop de winnaar verschijnt; ook voor de muziek in GameApp. */
+export function finaleWinnerAt(g) {
+  const rest = ranking(scores(g).map((r) => r.total), teamsOf(g)).filter((r) => r.rank > 1).length
+  return 3300 + rest * 1200 + 600 + 1900
+}
+
 export function FinaleOverlay({ g }) {
   const [stage, setStage] = useState('drum') // drum → ranks → winner
   const [shown, setShown] = useState(0)
@@ -582,7 +588,7 @@ export function FinaleOverlay({ g }) {
         audio.play('cymbal')
       }),
     )
-    const w = 3300 + rest.length * 1200 + 600
+    const w = finaleWinnerAt(g) - 1900
     at(w, () => audio.play('drumroll', 1.8))
     at(w + 1900, () => {
       setStage('winner')

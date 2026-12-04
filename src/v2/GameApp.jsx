@@ -26,7 +26,7 @@ import { HostVeil, JoinVeil, NetBadge, smallCover } from './SessionPanels.jsx'
 import { db, getCover, getFile, loadQuiz, requestPersistence } from '../prep/db.js'
 import { quizProblems, songStatus, toGameSongs } from '../prep/quiz.js'
 import { correctSlot } from '../demo/data.js'
-import { AnswerPanel, Banner, Caption, FinaleOverlay, LobbyPanel, OrgCue, StandingsPanel, TimelinePanel, TransitionOverlay, VerdictPanel, WaitingPanel } from './panels.jsx'
+import { AnswerPanel, Banner, Caption, FinaleOverlay, finaleWinnerAt, LobbyPanel, OrgCue, StandingsPanel, TimelinePanel, TransitionOverlay, VerdictPanel, WaitingPanel } from './panels.jsx'
 import OrganizerView from './OrganizerView.jsx'
 import DemoMenu from './DemoMenu.jsx'
 import { GEMS } from './teams.js'
@@ -36,6 +36,9 @@ export const FRAGMENT = { intro: 12, chorus: 45 }
 
 /** Tempo van de plaatwissel vanaf het tweede nummer (1 = oorspronkelijk; 1,35 = 35% sneller). */
 const RECORD_SPEED = 1.35
+
+/** Bij de winnaar in de finale speelt het onthullingsfragment van dit nummer (index: 9 = nummer 10). */
+const WINNER_SONG = 9
 
 const noop = () => {}
 
@@ -383,6 +386,16 @@ export default function GameApp({ source = 'demo', mode = 'solo', room: teamRoom
         s.setParty(false)
         if (s.current >= 0) s.returnRecord()
         later(7900, () => s.setParty(true, 0.5))
+        // Bij de winnaar: het onthullingsfragment van nummer 10 (vaste keuze organisatie)
+        const w = songs[WINNER_SONG] ?? songs[songs.length - 1]
+        if (!team && w) {
+          preload(w)
+          later(finaleWinnerAt(g), () => {
+            music.current = 'finale-winner'
+            if (w.fileId) audio.playClip(w.fileId, () => getFile(w.fileId), w.reveal, 'reveal').catch((e) => console.warn(e))
+            else audio.playSong(w, 'reveal', FRAGMENT.reveal)
+          })
+        }
       }
     }
     run()
